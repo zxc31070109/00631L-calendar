@@ -603,14 +603,24 @@
             </button>
           </div>
           <div id="cloudSyncMessage" class="hidden text-xs font-semibold rounded-xl px-3 py-2"></div>
-          <div id="gasGuideBox" class="hidden text-xs text-stone-600 bg-white/90 rounded-xl p-3 border border-emerald-100 space-y-1.5 leading-relaxed">
-            <div class="font-bold text-stone-800">2 分鐘串接 Google Sheet 步驟：</div>
+          <div id="gasGuideBox" class="hidden text-xs text-stone-600 bg-white/90 rounded-xl p-3 border border-emerald-100 space-y-2 leading-relaxed">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-stone-800">2 分鐘串接 Google Sheet 步驟：</div>
+              <a
+                href="https://github.com/zxc31070109/00631L-calendar/blob/main/google-apps-script/Code.gs"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-[11px] transition shrink-0"
+              >
+                📄 查看 Code.gs
+              </a>
+            </div>
             <ol class="list-decimal list-inside space-y-1">
-              <li>開啟新試算表（sheets.new），點選「擴充功能」→「Apps Script」。</li>
-              <li>貼上本專案 <code class="px-1 py-0.5 bg-warmgray rounded">google-apps-script/Code.gs</code> 的程式碼並儲存。</li>
-              <li>點選「部署」→「新增部署作業」→ 類型選「網頁應用程式」。</li>
-              <li>執行身分選「我」，誰可以存取選「所有人」，按部署並複製網址。</li>
-              <li>將網址貼到上方欄位並儲存，日後所有打卡都會自動同步到你的試算表！</li>
+              <li>打開你的 Google 試算表，點選上方「擴充功能」→「Apps Script」。</li>
+              <li>清空預設內容，貼上 <code class="px-1 py-0.5 bg-warmgray rounded">Code.gs</code> 全部程式碼並按儲存。</li>
+              <li>點選右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」。</li>
+              <li>執行身分選「我」、誰可以存取選「所有人」，按部署並完成授權。</li>
+              <li>複製 <strong>網頁應用程式網址</strong>（開頭為 <code class="px-1 py-0.5 bg-warmgray rounded">https://script.google.com/macros/s/</code>、結尾為 <code class="px-1 py-0.5 bg-warmgray rounded">/exec</code>）貼到上方欄位！（⚠️ 不是試算表本身的網址，也不需要開試算表共用）</li>
             </ol>
           </div>
         </div>
@@ -1765,15 +1775,37 @@
         els.gasGuideBox.classList.toggle('hidden');
       });
 
+      function validateGasUrl(url) {
+        if (!url) return null;
+        if (url.includes('docs.google.com/spreadsheets')) {
+          return '⚠️ 你貼的是「Google 試算表網址」，網頁無法直接寫入！請點上方「如何設定？」部署 Apps Script，並改貼 https://script.google.com/macros/s/.../exec 網址。';
+        }
+        if (url.endsWith('/dev')) {
+          return '⚠️ 結尾為 /dev 是測試網址，請改貼「正式部署」後產生的 /exec 網址。';
+        }
+        if (!url.startsWith('https://script.google.com/macros/s/')) {
+          return '⚠️ 網址格式不正確，應為 https://script.google.com/macros/s/.../exec';
+        }
+        return null;
+      }
+
       els.settingsForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        const gasUrl = els.setGasUrl.value.trim();
+        const urlErr = validateGasUrl(gasUrl);
+        if (urlErr) {
+          showCloudMsg(urlErr, true);
+          els.gasGuideBox.classList.remove('hidden');
+          return;
+        }
+
         state.symbol = els.setSymbol.value.trim() || '00631L';
         state.symbolName = els.setSymbolName.value.trim() || '元大台灣50正2';
         state.baseShares = Math.max(0, Number(els.setBaseShares.value) || 0);
         state.baseAvgPrice = Math.max(0, Number(els.setBaseAvgPrice.value) || 0);
         state.targetShares = Math.max(1, Number(els.setTargetShares.value) || 55000);
         state.targetDate = els.setTargetDate.value || '2028-01-01';
-        state.gasUrl = els.setGasUrl.value.trim();
+        state.gasUrl = gasUrl;
 
         saveLocalState();
         closeSettingsModal();
@@ -1792,6 +1824,12 @@
           showCloudMsg('請先貼上 Google Apps Script 網頁應用程式網址。', true);
           return;
         }
+        const urlErr = validateGasUrl(url);
+        if (urlErr) {
+          showCloudMsg(urlErr, true);
+          els.gasGuideBox.classList.remove('hidden');
+          return;
+        }
         state.gasUrl = url;
         saveLocalState();
         await cloudPull(false);
@@ -1801,6 +1839,12 @@
         const url = els.setGasUrl.value.trim();
         if (!url) {
           showCloudMsg('請先貼上 Google Apps Script 網頁應用程式網址。', true);
+          return;
+        }
+        const urlErr = validateGasUrl(url);
+        if (urlErr) {
+          showCloudMsg(urlErr, true);
+          els.gasGuideBox.classList.remove('hidden');
           return;
         }
         state.gasUrl = url;
