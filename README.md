@@ -1,5 +1,7 @@
 # 🪙 正二存股達標結算日曆（00631L Micro-Settlement Tracker）
 
+> 🚀 **立即使用線上版（GitHub Pages）**：👉 **[https://zxc31070109.github.io/00631L-calendar/](https://zxc31070109.github.io/00631L-calendar/)**
+
 協助長期投資人追蹤 **00631L 元大台灣50正2**（可自訂任意台股標的）長期持股目標的「手帳結算風」存股日曆 MVP。
 
 每次零股或定期加碼打卡後，立刻給予 **蓋章動畫 ＋ 全螢幕粒子噴發 ＋ 金幣合成音效 ＋ 即時均價與進度推進** 的「微小結算感（Micro-Settlement）」，並支援 **Google Sheet 作為免費雲端資料庫**！
