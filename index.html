@@ -128,44 +128,50 @@
     /* iOS Dynamic Island Style Toast */
     @keyframes toastIn {
       0% {
-        transform: translate3d(-50%, -18px, 0) scale(0.92);
+        transform: translate3d(0, -18px, 0) scale(0.92);
         opacity: 0;
       }
       100% {
-        transform: translate3d(-50%, 0, 0) scale(1);
+        transform: translate3d(0, 0, 0) scale(1);
         opacity: 1;
       }
     }
     .toast-enter {
-      animation: toastIn 0.36s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+      animation: toastIn 0.36s cubic-bezier(0.34, 1.4, 0.64, 1) both;
       will-change: transform, opacity;
     }
 
     /* Pure GPU Cute Floating Emoji Bubbles */
     @keyframes iosEmojiFloat {
       0% {
-        transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+        transform: translate3d(0, 0, 0) scale(0.35) rotate(0deg);
         opacity: 0;
       }
-      18% {
+      22% {
         opacity: 1;
-        transform: translate3d(calc(var(--dx) * 0.25), calc(var(--dy) * 0.35), 0) scale(1.12) rotate(var(--rot));
+        transform: translate3d(calc(var(--dx) * 0.35), calc(var(--dy) * 0.42), 0) scale(1.1) rotate(var(--rot));
+      }
+      75% {
+        opacity: 0.95;
       }
       100% {
-        transform: translate3d(var(--dx), var(--dy), 0) scale(0.75) rotate(calc(var(--rot) * 1.8));
+        transform: translate3d(var(--dx), var(--dy), 0) scale(0.8) rotate(calc(var(--rot) * 1.5));
         opacity: 0;
       }
     }
     .ios-emoji-bubble {
       position: fixed;
       left: 50%;
-      top: 48%;
-      font-size: 24px;
+      top: 44%;
+      margin-left: -13px;
+      margin-top: -13px;
+      font-size: 26px;
       line-height: 1;
+      opacity: 0;
       pointer-events: none;
       user-select: none;
       will-change: transform, opacity;
-      animation: iosEmojiFloat var(--dur) cubic-bezier(0.22, 1, 0.36, 1) var(--delay) forwards;
+      animation: iosEmojiFloat var(--dur) cubic-bezier(0.22, 1, 0.36, 1) var(--delay) both;
     }
 
     /* iOS tactile button feedback */
@@ -207,8 +213,8 @@
   <div id="emojiBurstLayer" class="fixed inset-0 z-50 pointer-events-none overflow-hidden"></div>
 
   <!-- Floating Dynamic Island Style Celebration Toast -->
-  <div id="toastBanner" class="fixed left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] sm:max-w-lg" style="top: max(14px, env(safe-area-inset-top));">
-    <div id="toastContent" class="flex items-center gap-3 px-4 py-3 rounded-full bg-stone-900/92 backdrop-blur-md text-white shadow-xl border border-white/10">
+  <div id="toastBanner" class="fixed inset-x-0 z-50 hidden justify-center px-4 pointer-events-none" style="top: max(14px, env(safe-area-inset-top));">
+    <div id="toastContent" class="pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-full bg-stone-900/95 backdrop-blur-md text-white shadow-2xl border border-amber-400/25 max-w-[92vw] sm:max-w-lg">
       <span id="toastIcon" class="text-xl shrink-0">🪙</span>
       <div class="text-xs sm:text-sm leading-snug pr-1">
         <div id="toastTitle" class="font-bold text-amber-300"></div>
@@ -775,7 +781,7 @@
 
           <!-- Step 1 -->
           <div class="rounded-2xl bg-cream border border-warmborder p-4 flex flex-col gap-3">
-            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex flex-col justify-center gap-2 shadow-xs">
+            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex flex-col justify-center gap-2 shadow-sm">
               <div class="flex items-center justify-between">
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-warmgray border border-warmborder text-[11px] font-bold text-stone-700">⚙️ 設定</span>
                 <span class="text-[11px] font-extrabold text-amber-600 tabular-nums">🎯 55,000 股</span>
@@ -799,7 +805,7 @@
 
           <!-- Step 2 -->
           <div class="rounded-2xl bg-cream border border-warmborder p-4 flex flex-col gap-3">
-            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex items-center justify-center gap-2.5 shadow-xs">
+            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex items-center justify-center gap-2.5 shadow-sm">
               <div class="w-20 h-16 rounded-xl bg-gradient-to-br from-amber-100 to-orange-100 border border-amber-300 p-1.5 flex flex-col justify-between relative">
                 <div class="flex justify-between items-center">
                   <span class="w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] font-extrabold flex items-center justify-center">1</span>
@@ -824,7 +830,7 @@
 
           <!-- Step 3 -->
           <div class="rounded-2xl bg-cream border border-warmborder p-4 flex flex-col gap-3">
-            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex items-center justify-between gap-2 shadow-xs">
+            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex items-center justify-between gap-2 shadow-sm">
               <div class="flex flex-col items-center justify-center px-2">
                 <span class="text-2xl leading-none">🎉</span>
                 <span class="text-[10px] font-bold text-amber-600 mt-1">蓋章＋音效</span>
@@ -846,7 +852,7 @@
 
           <!-- Step 4 -->
           <div class="rounded-2xl bg-cream border border-warmborder p-4 flex flex-col gap-3">
-            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex flex-col justify-center gap-2 shadow-xs">
+            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex flex-col justify-center gap-2 shadow-sm">
               <div class="flex items-center justify-center gap-2">
                 <span class="px-2 py-1 rounded-lg bg-warmgray border border-warmborder text-[11px] font-bold text-stone-700">💻 日曆</span>
                 <span class="text-emerald-600 font-extrabold text-sm">⇄</span>
@@ -1761,8 +1767,19 @@
             const rw = p.size * 1.15;
             const rh = p.size * 0.55;
             const r = rh / 2;
+            const x = -rw / 2;
+            const y = -rh / 2;
             confettiCtx.beginPath();
-            confettiCtx.roundRect(-rw / 2, -rh / 2, rw, rh, r);
+            confettiCtx.moveTo(x + r, y);
+            confettiCtx.lineTo(x + rw - r, y);
+            confettiCtx.arcTo(x + rw, y, x + rw, y + r, r);
+            confettiCtx.lineTo(x + rw, y + rh - r);
+            confettiCtx.arcTo(x + rw, y + rh, x + rw - r, y + rh, r);
+            confettiCtx.lineTo(x + r, y + rh);
+            confettiCtx.arcTo(x, y + rh, x, y + rh - r, r);
+            confettiCtx.lineTo(x, y + r);
+            confettiCtx.arcTo(x, y, x + r, y, r);
+            confettiCtx.closePath();
             confettiCtx.fill();
           }
           confettiCtx.restore();
@@ -1782,12 +1799,14 @@
         els.toastTitle.textContent = title;
         els.toastSub.textContent = sub;
         els.toastBanner.classList.remove('hidden', 'toast-enter');
+        els.toastBanner.classList.add('flex');
         void els.toastBanner.offsetWidth; // trigger reflow
         els.toastBanner.classList.add('toast-enter');
 
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           els.toastBanner.classList.add('hidden');
+          els.toastBanner.classList.remove('flex', 'toast-enter');
         }, 3400);
       }
 
