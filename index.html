@@ -186,6 +186,16 @@
           <span id="syncLabel">本機模式</span>
         </button>
 
+        <!-- Guide Button -->
+        <button
+          id="openGuideBtn"
+          type="button"
+          title="使用圖文教學"
+          class="w-10 h-10 rounded-2xl border border-warmborder bg-warmgray hover:bg-amber-50 hover:border-amber-200 flex items-center justify-center text-sm font-extrabold text-stone-600 transition cursor-pointer"
+        >
+          ?
+        </button>
+
         <!-- Sound Toggle -->
         <button
           id="soundToggleBtn"
@@ -637,11 +647,147 @@
     </div>
   </div>
 
+  <!-- ONBOARDING QUICK GUIDE MODAL -->
+  <div id="guideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/45 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl border border-warmborder shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden animate-pop">
+      <!-- Header -->
+      <div class="px-6 pt-5 pb-4 border-b border-warmborder flex items-center justify-between bg-cream shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-lg shadow-sm">🪙</span>
+          <div>
+            <span class="text-[11px] font-bold text-amber-600">快速圖文教學</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-stone-800">4 步驟開始存股打卡</h3>
+          </div>
+        </div>
+        <button id="closeGuideModalBtn" type="button" class="w-8 h-8 rounded-full bg-warmgray hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer" aria-label="關閉教學">✕</button>
+      </div>
+
+      <!-- 4 Visual Step Cards -->
+      <div class="p-5 sm:p-6 overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+
+          <!-- Step 1 -->
+          <div class="rounded-2xl bg-cream border border-warmborder p-4 flex flex-col gap-3">
+            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex flex-col justify-center gap-2 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-warmgray border border-warmborder text-[11px] font-bold text-stone-700">⚙️ 設定</span>
+                <span class="text-[11px] font-extrabold text-amber-600 tabular-nums">🎯 55,000 股</span>
+              </div>
+              <div class="h-2.5 w-full rounded-full bg-warmgray overflow-hidden">
+                <div class="h-full w-1/2 rounded-full bg-gradient-to-r from-amber-400 to-orange-500"></div>
+              </div>
+              <div class="flex justify-between text-[10px] font-semibold text-stone-400 tabular-nums">
+                <span>起點 26,000</span>
+                <span>👑 目標日</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">1</span>
+              <div>
+                <div class="text-sm font-extrabold text-stone-800">設定起點與目標</div>
+                <div class="text-xs text-stone-500">右上角 ⚙️ 填初始股數與目標日</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="rounded-2xl bg-cream border border-warmborder p-4 flex flex-col gap-3">
+            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex items-center justify-center gap-2.5 shadow-xs">
+              <div class="w-20 h-16 rounded-xl bg-gradient-to-br from-amber-100 to-orange-100 border border-amber-300 p-1.5 flex flex-col justify-between relative">
+                <div class="flex justify-between items-center">
+                  <span class="w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] font-extrabold flex items-center justify-center">1</span>
+                  <span class="text-xs">🪙</span>
+                </div>
+                <div class="text-[10px] font-extrabold text-orange-700 leading-none">+100股</div>
+                <span class="absolute -right-2 -bottom-2 text-base">👆</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800">+100股</span>
+                <span class="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-800">+1,000股</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">2</span>
+              <div>
+                <div class="text-sm font-extrabold text-stone-800">點日曆快速打卡</div>
+                <div class="text-xs text-stone-500">點任一日期 → 選股數 → 送出</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="rounded-2xl bg-cream border border-warmborder p-4 flex flex-col gap-3">
+            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex items-center justify-between gap-2 shadow-xs">
+              <div class="flex flex-col items-center justify-center px-2">
+                <span class="text-2xl leading-none">🎉</span>
+                <span class="text-[10px] font-bold text-amber-600 mt-1">蓋章＋音效</span>
+              </div>
+              <div class="flex-1 rounded-xl bg-rose-50 border border-rose-200/80 px-2.5 py-2 text-right">
+                <div class="text-[10px] font-semibold text-stone-500">紅賺 / 綠賠 📈</div>
+                <div class="text-sm font-extrabold text-rose-600 tabular-nums">+$12,400</div>
+                <div class="text-[10px] font-bold text-stone-400 tabular-nums">均價 $34.59</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">3</span>
+              <div>
+                <div class="text-sm font-extrabold text-stone-800">享受微小結算感</div>
+                <div class="text-xs text-stone-500">即時重算均價、損益與達標率</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="rounded-2xl bg-cream border border-warmborder p-4 flex flex-col gap-3">
+            <div class="h-24 rounded-xl bg-white border border-warmborder/80 p-3 flex flex-col justify-center gap-2 shadow-xs">
+              <div class="flex items-center justify-center gap-2">
+                <span class="px-2 py-1 rounded-lg bg-warmgray border border-warmborder text-[11px] font-bold text-stone-700">💻 日曆</span>
+                <span class="text-emerald-600 font-extrabold text-sm">⇄</span>
+                <span class="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">📊 Sheet</span>
+              </div>
+              <div class="text-center text-[10px] font-semibold text-stone-400">
+                頂部可隨時改市價 · ⚙️ 可選配雲端備份
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">4</span>
+              <div>
+                <div class="text-sm font-extrabold text-stone-800">改市價＆雲端同步</div>
+                <div class="text-xs text-stone-500">可串 Google Sheet 跨裝置保存</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Footer: Checkbox + CTA -->
+      <div class="px-6 py-4 border-t border-warmborder bg-cream flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+        <label for="dontShowGuideCheckbox" class="inline-flex items-center gap-2.5 text-xs font-semibold text-stone-600 cursor-pointer select-none">
+          <input
+            id="dontShowGuideCheckbox"
+            type="checkbox"
+            class="w-4 h-4 rounded accent-amber-500 cursor-pointer"
+          />
+          <span>下次開啟網頁不再自動顯示</span>
+        </label>
+        <button
+          id="startAppBtn"
+          type="button"
+          class="px-6 py-2.5 rounded-2xl text-sm font-extrabold text-white bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 shadow-md transition cursor-pointer"
+        >
+          開始存股打卡 ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       'use strict';
 
       const STORAGE_KEY = 'etf_micro_settlement_00631L_v1';
+      const GUIDE_HIDE_KEY = 'etf_micro_settlement_hide_guide_v1';
 
       const DEFAULT_STATE = {
         symbol: '00631L',
@@ -674,6 +820,7 @@
         syncStatusBtn: document.getElementById('syncStatusBtn'),
         syncDot: document.getElementById('syncDot'),
         syncLabel: document.getElementById('syncLabel'),
+        openGuideBtn: document.getElementById('openGuideBtn'),
         soundToggleBtn: document.getElementById('soundToggleBtn'),
         openSettingsBtn: document.getElementById('openSettingsBtn'),
 
@@ -749,6 +896,11 @@
         toastTitle: document.getElementById('toastTitle'),
         toastSub: document.getElementById('toastSub'),
         confettiCanvas: document.getElementById('confettiCanvas'),
+
+        guideModal: document.getElementById('guideModal'),
+        closeGuideModalBtn: document.getElementById('closeGuideModalBtn'),
+        startAppBtn: document.getElementById('startAppBtn'),
+        dontShowGuideCheckbox: document.getElementById('dontShowGuideCheckbox'),
       };
 
       // ==========================================
@@ -1678,11 +1830,44 @@
         showToast('🔄', '已恢復預設值', '所有本機日曆紀錄已清空');
       });
 
+      // ==========================================
+      // Onboarding Quick Guide Modal Logic
+      // ==========================================
+      function openGuideModal() {
+        try {
+          els.dontShowGuideCheckbox.checked = localStorage.getItem(GUIDE_HIDE_KEY) === 'true';
+        } catch {
+          els.dontShowGuideCheckbox.checked = false;
+        }
+        els.guideModal.classList.remove('hidden');
+        els.guideModal.classList.add('flex');
+      }
+
+      function closeGuideModal() {
+        try {
+          localStorage.setItem(GUIDE_HIDE_KEY, els.dontShowGuideCheckbox.checked ? 'true' : 'false');
+        } catch (err) {
+          console.error('Failed to save guide preference:', err);
+        }
+        els.guideModal.classList.add('hidden');
+        els.guideModal.classList.remove('flex');
+      }
+
+      els.openGuideBtn.addEventListener('click', openGuideModal);
+      els.closeGuideModalBtn.addEventListener('click', closeGuideModal);
+      els.startAppBtn.addEventListener('click', closeGuideModal);
+      els.guideModal.addEventListener('click', (e) => {
+        if (e.target === els.guideModal) closeGuideModal();
+      });
+
       // Keyboard Escape to close modals
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           closeRecordModal();
           closeSettingsModal();
+          if (!els.guideModal.classList.contains('hidden')) {
+            closeGuideModal();
+          }
         }
       });
 
@@ -1692,6 +1877,13 @@
       renderAll();
       if (state.gasUrl) {
         cloudPull(true);
+      }
+      try {
+        if (localStorage.getItem(GUIDE_HIDE_KEY) !== 'true') {
+          openGuideModal();
+        }
+      } catch {
+        openGuideModal();
       }
     })();
   </script>
