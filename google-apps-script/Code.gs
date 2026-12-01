@@ -45,10 +45,14 @@ function ensureSheets_() {
 }
 
 /**
- * 讀取完整資料 (GET)
+ * 讀取完整資料 (GET) - 需驗證同步密碼
  */
 function doGet(e) {
   try {
+    const reqPwd = (e && e.parameter && e.parameter.password) ? String(e.parameter.password) : '';
+    if (reqPwd !== String(WRITE_PASSWORD)) {
+      return jsonResponse_({ ok: false, error: 'UNAUTHORIZED' });
+    }
     const { settingsSheet, recordsSheet } = ensureSheets_();
     const data = readAllData_(settingsSheet, recordsSheet);
     return jsonResponse_({ ok: true, data: data });
