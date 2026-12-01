@@ -2,7 +2,10 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#FDFBF7" />
   <title>正二存股達標結算日曆｜00631L Micro-Settlement Tracker</title>
 
   <!-- Fonts: Inter + Noto Sans TC -->
@@ -37,21 +40,40 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
   <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+    }
+
     body {
       background-color: #FDFBF7;
       color: #2C2520;
-      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans TC', system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+      overscroll-behavior-y: contain;
+    }
+
+    /* Prevent iOS Safari auto-zoom on input focus */
+    @media (max-width: 640px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
     }
 
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
 
-    /* Progress Bar Shimmer */
+    /* Progress Bar Shimmer (GPU transform only) */
     @keyframes shimmer {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(200%); }
+      0% { transform: translate3d(-100%, 0, 0); }
+      100% { transform: translate3d(200%, 0, 0); }
     }
     .progress-shimmer::after {
       content: '';
@@ -60,50 +82,103 @@
       background: linear-gradient(
         90deg,
         rgba(255, 255, 255, 0) 0%,
-        rgba(255, 255, 255, 0.45) 50%,
+        rgba(255, 255, 255, 0.42) 50%,
         rgba(255, 255, 255, 0) 100%
       );
-      animation: shimmer 2.4s infinite ease-in-out;
+      animation: shimmer 2.8s infinite ease-in-out;
+      will-change: transform;
     }
 
-    /* Stamp Drop Animation */
+    /* Clean Cute iOS Spring Coin Pop */
     @keyframes stampDrop {
       0% {
-        transform: scale(2.8) rotate(-22deg);
+        transform: scale3d(0.3, 0.3, 1) rotate(-14deg);
         opacity: 0;
       }
-      55% {
-        transform: scale(0.85) rotate(8deg);
+      65% {
+        transform: scale3d(1.18, 1.18, 1) rotate(5deg);
         opacity: 1;
       }
-      78% {
-        transform: scale(1.12) rotate(-4deg);
-      }
       100% {
-        transform: scale(1) rotate(0deg);
+        transform: scale3d(1, 1, 1) rotate(0deg);
         opacity: 1;
       }
     }
     .animate-stamp {
-      animation: stampDrop 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: stampDrop 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      will-change: transform, opacity;
     }
 
-    /* Card Pop Animation */
-    @keyframes popIn {
-      0% { transform: scale(0.95); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
+    /* iOS Sheet / Modal Spring Animation */
+    @keyframes iosSheetIn {
+      0% {
+        transform: translate3d(0, 28px, 0) scale(0.98);
+        opacity: 0;
+      }
+      100% {
+        transform: translate3d(0, 0, 0) scale(1);
+        opacity: 1;
+      }
     }
     .animate-pop {
-      animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: iosSheetIn 0.32s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+      will-change: transform, opacity;
     }
 
-    /* Toast Slide Down */
+    /* iOS Dynamic Island Style Toast */
     @keyframes toastIn {
-      0% { transform: translate(-50%, -24px) scale(0.96); opacity: 0; }
-      100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      0% {
+        transform: translate3d(-50%, -18px, 0) scale(0.92);
+        opacity: 0;
+      }
+      100% {
+        transform: translate3d(-50%, 0, 0) scale(1);
+        opacity: 1;
+      }
     }
     .toast-enter {
-      animation: toastIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: toastIn 0.36s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+      will-change: transform, opacity;
+    }
+
+    /* Pure GPU Cute Floating Emoji Bubbles */
+    @keyframes iosEmojiFloat {
+      0% {
+        transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+        opacity: 0;
+      }
+      18% {
+        opacity: 1;
+        transform: translate3d(calc(var(--dx) * 0.25), calc(var(--dy) * 0.35), 0) scale(1.12) rotate(var(--rot));
+      }
+      100% {
+        transform: translate3d(var(--dx), var(--dy), 0) scale(0.75) rotate(calc(var(--rot) * 1.8));
+        opacity: 0;
+      }
+    }
+    .ios-emoji-bubble {
+      position: fixed;
+      left: 50%;
+      top: 48%;
+      font-size: 24px;
+      line-height: 1;
+      pointer-events: none;
+      user-select: none;
+      will-change: transform, opacity;
+      animation: iosEmojiFloat var(--dur) cubic-bezier(0.22, 1, 0.36, 1) var(--delay) forwards;
+    }
+
+    /* iOS tactile button feedback */
+    .ios-tap {
+      transition: transform 0.16s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .ios-tap:active {
+      transform: scale(0.96);
+    }
+
+    /* Safe area bottom padding helper for iOS bottom sheets */
+    .pb-safe {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
     }
 
     /* Custom subtle scrollbar */
@@ -123,24 +198,27 @@
     }
   </style>
 </head>
-<body class="min-h-screen pb-16 selection:bg-amber-200 selection:text-amber-950">
+<body class="min-h-screen selection:bg-amber-200 selection:text-amber-950">
 
-  <!-- Full-screen Confetti Canvas -->
+  <!-- Full-screen Lightweight Vector Confetti Canvas -->
   <canvas id="confettiCanvas" class="fixed inset-0 z-50 pointer-events-none"></canvas>
 
-  <!-- Floating Celebration Toast -->
-  <div id="toastBanner" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] sm:max-w-lg">
-    <div id="toastContent" class="flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-stone-900/90 backdrop-blur-md text-white shadow-2xl border border-amber-400/30">
-      <span id="toastIcon" class="text-2xl shrink-0">🪙</span>
-      <div class="text-sm leading-snug">
+  <!-- Pure GPU Floating Cute Emoji Layer -->
+  <div id="emojiBurstLayer" class="fixed inset-0 z-50 pointer-events-none overflow-hidden"></div>
+
+  <!-- Floating Dynamic Island Style Celebration Toast -->
+  <div id="toastBanner" class="fixed left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] sm:max-w-lg" style="top: max(14px, env(safe-area-inset-top));">
+    <div id="toastContent" class="flex items-center gap-3 px-4 py-3 rounded-full bg-stone-900/92 backdrop-blur-md text-white shadow-xl border border-white/10">
+      <span id="toastIcon" class="text-xl shrink-0">🪙</span>
+      <div class="text-xs sm:text-sm leading-snug pr-1">
         <div id="toastTitle" class="font-bold text-amber-300"></div>
-        <div id="toastSub" class="text-stone-200 text-xs mt-0.5 tabular-nums"></div>
+        <div id="toastSub" class="text-stone-200 text-[11px] sm:text-xs mt-0.5 tabular-nums"></div>
       </div>
     </div>
   </div>
 
   <!-- Main Container -->
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
+  <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-8 space-y-4 sm:space-y-6">
 
     <!-- MODULE A: Header -->
     <header class="bg-white rounded-3xl border border-warmborder shadow-card px-5 py-4 sm:px-7 sm:py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -357,7 +435,7 @@
         </div>
 
         <!-- Weekday Headers -->
-        <div class="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center text-xs font-bold text-stone-400">
+        <div class="grid grid-cols-7 gap-1 sm:gap-2 mb-1.5 sm:mb-2 text-center text-xs font-bold text-stone-400">
           <div class="text-rose-400">日</div>
           <div>一</div>
           <div>二</div>
@@ -368,7 +446,7 @@
         </div>
 
         <!-- Calendar Days Grid -->
-        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
 
         <!-- Legend -->
         <div class="mt-4 pt-3.5 border-t border-warmborder flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
@@ -419,17 +497,20 @@
   </div>
 
   <!-- MODULE E: Daily Settlement Modal -->
-  <div id="recordModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-3xl border border-warmborder shadow-2xl w-full max-w-md overflow-hidden animate-pop">
-      <div class="px-6 pt-5 pb-4 border-b border-warmborder flex items-center justify-between bg-cream">
+  <div id="recordModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-stone-900/35 sm:p-4">
+    <div class="bg-white rounded-t-[28px] sm:rounded-3xl border border-warmborder shadow-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden animate-pop">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1 bg-cream shrink-0">
+        <div class="w-10 h-1 rounded-full bg-stone-300/80"></div>
+      </div>
+      <div class="px-5 sm:px-6 pt-3 sm:pt-5 pb-3.5 sm:pb-4 border-b border-warmborder flex items-center justify-between bg-cream shrink-0">
         <div>
           <span class="text-xs font-bold text-amber-600">微小結算打卡</span>
           <h3 id="recordModalDateTitle" class="text-lg font-extrabold text-stone-800 tabular-nums">2026-12-01</h3>
         </div>
-        <button id="closeRecordModalBtn" type="button" class="w-8 h-8 rounded-full bg-warmgray hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer">✕</button>
+        <button id="closeRecordModalBtn" type="button" class="w-8 h-8 rounded-full bg-warmgray hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer ios-tap">✕</button>
       </div>
 
-      <form id="recordForm" class="p-6 space-y-4">
+      <form id="recordForm" class="p-5 sm:p-6 pb-safe space-y-4 overflow-y-auto">
         <!-- Shares Input -->
         <div>
           <label for="recSharesInput" class="block text-xs font-bold text-stone-600 mb-1.5">買入股數（股）<span class="text-rose-500">*</span></label>
@@ -530,17 +611,20 @@
   </div>
 
   <!-- MODULE F: Settings & Google Sheet Sync Modal -->
-  <div id="settingsModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-3xl border border-warmborder shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-pop">
-      <div class="px-6 pt-5 pb-4 border-b border-warmborder flex items-center justify-between bg-cream shrink-0">
+  <div id="settingsModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-stone-900/35 sm:p-4">
+    <div class="bg-white rounded-t-[28px] sm:rounded-3xl border border-warmborder shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden animate-pop">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1 bg-cream shrink-0">
+        <div class="w-10 h-1 rounded-full bg-stone-300/80"></div>
+      </div>
+      <div class="px-5 sm:px-6 pt-3 sm:pt-5 pb-3.5 sm:pb-4 border-b border-warmborder flex items-center justify-between bg-cream shrink-0">
         <div>
           <span class="text-xs font-bold text-amber-600">基礎設定與雲端資料庫</span>
           <h3 class="text-lg font-extrabold text-stone-800">部位、目標與 Google Sheet</h3>
         </div>
-        <button id="closeSettingsModalBtn" type="button" class="w-8 h-8 rounded-full bg-warmgray hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer">✕</button>
+        <button id="closeSettingsModalBtn" type="button" class="w-8 h-8 rounded-full bg-warmgray hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer ios-tap">✕</button>
       </div>
 
-      <form id="settingsForm" class="p-6 space-y-5 overflow-y-auto">
+      <form id="settingsForm" class="p-5 sm:p-6 pb-safe space-y-5 overflow-y-auto">
         <!-- Target Symbol -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -658,10 +742,13 @@
   </div>
 
   <!-- ONBOARDING QUICK GUIDE MODAL -->
-  <div id="guideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/45 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-3xl border border-warmborder shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden animate-pop">
+  <div id="guideModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-stone-900/35 sm:p-4">
+    <div class="bg-white rounded-t-[28px] sm:rounded-3xl border border-warmborder shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden animate-pop">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1 bg-cream shrink-0">
+        <div class="w-10 h-1 rounded-full bg-stone-300/80"></div>
+      </div>
       <!-- Header -->
-      <div class="px-6 pt-5 pb-4 border-b border-warmborder flex items-center justify-between bg-cream shrink-0">
+      <div class="px-5 sm:px-6 pt-3 sm:pt-5 pb-3.5 sm:pb-4 border-b border-warmborder flex items-center justify-between bg-cream shrink-0">
         <div class="flex items-center gap-2.5">
           <span class="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-lg shadow-sm">🪙</span>
           <div>
@@ -669,7 +756,7 @@
             <h3 class="text-base sm:text-lg font-extrabold text-stone-800">4 步驟開始存股打卡</h3>
           </div>
         </div>
-        <button id="closeGuideModalBtn" type="button" class="w-8 h-8 rounded-full bg-warmgray hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer" aria-label="關閉教學">✕</button>
+        <button id="closeGuideModalBtn" type="button" class="w-8 h-8 rounded-full bg-warmgray hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer ios-tap" aria-label="關閉教學">✕</button>
       </div>
 
       <!-- 4 Visual Step Cards -->
@@ -772,7 +859,7 @@
       </div>
 
       <!-- Footer: Checkbox + CTA -->
-      <div class="px-6 py-4 border-t border-warmborder bg-cream flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
+      <div class="px-5 sm:px-6 pt-3.5 pb-safe sm:py-4 border-t border-warmborder bg-cream flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0">
         <label for="dontShowGuideCheckbox" class="inline-flex items-center gap-2.5 text-xs font-semibold text-stone-600 cursor-pointer select-none">
           <input
             id="dontShowGuideCheckbox"
@@ -798,6 +885,7 @@
 
       const STORAGE_KEY = 'etf_micro_settlement_00631L_v1';
       const GUIDE_HIDE_KEY = 'etf_micro_settlement_hide_guide_v1';
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxrm6wcKbIcOnK08tt5DWYdsH7En6Si9I2ee60dPtygWU6CtvbnD6RcZeDWl--l6eywkw/exec';
 
       const DEFAULT_STATE = {
         symbol: '00631L',
@@ -808,7 +896,7 @@
         targetDate: '2028-01-01',
         currentPrice: 34.59,
         soundEnabled: true,
-        gasUrl: '',
+        gasUrl: DEFAULT_GAS_URL,
         records: {}
       };
 
@@ -906,6 +994,7 @@
         toastTitle: document.getElementById('toastTitle'),
         toastSub: document.getElementById('toastSub'),
         confettiCanvas: document.getElementById('confettiCanvas'),
+        emojiBurstLayer: document.getElementById('emojiBurstLayer'),
 
         guideModal: document.getElementById('guideModal'),
         closeGuideModalBtn: document.getElementById('closeGuideModalBtn'),
@@ -924,6 +1013,7 @@
           return {
             ...structuredClone(DEFAULT_STATE),
             ...parsed,
+            gasUrl: (parsed.gasUrl && String(parsed.gasUrl).trim()) ? parsed.gasUrl : DEFAULT_GAS_URL,
             records: parsed.records && typeof parsed.records === 'object' ? parsed.records : {}
           };
         } catch {
@@ -1254,7 +1344,7 @@
 
         // Leading blanks
         for (let i = 0; i < firstDayOfWeek; i++) {
-          html += `<div class="h-20 sm:h-24 rounded-2xl bg-warmgray/40 border border-transparent"></div>`;
+          html += `<div class="h-[68px] sm:h-24 rounded-xl sm:rounded-2xl bg-warmgray/40 border border-transparent"></div>`;
         }
 
         for (let day = 1; day <= daysInMonth; day++) {
@@ -1264,10 +1354,10 @@
           const isTarget = dateKey === state.targetDate;
           const isJustStamped = dateKey === justStampedDateKey;
 
-          let cellClasses = 'group relative h-20 sm:h-24 rounded-2xl p-1.5 sm:p-2 flex flex-col justify-between text-left transition-all cursor-pointer select-none border ';
+          let cellClasses = 'group relative h-[68px] sm:h-24 rounded-xl sm:rounded-2xl p-1 sm:p-2 flex flex-col justify-between text-left cursor-pointer select-none border ios-tap ';
 
           if (rec) {
-            cellClasses += 'bg-gradient-to-br from-amber-100/90 via-orange-50 to-orange-100/90 border-amber-300/90 hover:shadow-md hover:-translate-y-0.5 ';
+            cellClasses += 'bg-gradient-to-br from-amber-100/90 via-orange-50 to-orange-100/90 border-amber-300/90 hover:shadow-md ';
           } else {
             cellClasses += 'bg-cream hover:bg-amber-50/60 border-warmborder hover:border-amber-200 ';
           }
@@ -1458,114 +1548,176 @@
       }
 
       // ==========================================
-      // Gamification: Sound (Tone.js), Confetti Canvas, Toast
+      // Gamification: Sound (Tone.js), iOS-Smooth Confetti & Cute Bubbles, Toast
       // ==========================================
+      let sharedSynth = null;
       async function playSettlementSound(isGoalReached) {
         if (!state.soundEnabled || typeof Tone === 'undefined') return;
         try {
           await Tone.start();
-          const synth = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type: 'triangle' },
-            envelope: { attack: 0.008, decay: 0.18, sustain: 0.05, release: 0.45 },
-          }).toDestination();
-          synth.volume.value = -6;
+          if (!sharedSynth) {
+            sharedSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.008, decay: 0.16, sustain: 0.04, release: 0.35 },
+            }).toDestination();
+            sharedSynth.volume.value = -6;
+          }
 
           const now = Tone.now();
           if (isGoalReached) {
-            // Goal Reached Arpeggio: C5 -> E5 -> G5 -> C6 -> E6 -> G6
             const notes = ['C5', 'E5', 'G5', 'C6', 'E6', 'G6'];
             notes.forEach((note, idx) => {
-              synth.triggerAttackRelease(note, '8n', now + idx * 0.09);
+              sharedSynth.triggerAttackRelease(note, '8n', now + idx * 0.085);
             });
           } else {
-            // Normal Coin Chime: B5 -> E6
-            synth.triggerAttackRelease('B5', '16n', now);
-            synth.triggerAttackRelease('E6', '8n', now + 0.085);
+            sharedSynth.triggerAttackRelease('B5', '16n', now);
+            sharedSynth.triggerAttackRelease('E6', '8n', now + 0.08);
           }
         } catch (err) {
           console.warn('Audio playback skipped:', err);
         }
       }
 
-      // Confetti & Cute Emojis Canvas Engine
+      // Silky 60/120fps iOS-style Vector Confetti + GPU Cute Emoji Bubbles
       let confettiParticles = [];
       let confettiAnimId = null;
-      const EMOJIS = ['🪙', '✨', '⭐', '💖', '🎉', '🚀', '🌸'];
-      const COLORS = ['#F59E0B', '#F97316', '#FB7185', '#FBBF24', '#34D399', '#60A5FA', '#F472B6'];
+      let lastFrameTime = 0;
+      let canvasDpr = 1;
+      const confettiCtx = els.confettiCanvas.getContext('2d');
+      const CUTE_EMOJIS = ['🪙', '✨', '⭐', '🎉', '🌸'];
+      const COLORS = ['#FBBF24', '#FB923C', '#FB7185', '#34D399', '#60A5FA', '#F472B6'];
 
       function resizeCanvas() {
-        els.confettiCanvas.width = window.innerWidth;
-        els.confettiCanvas.height = window.innerHeight;
+        canvasDpr = Math.min(window.devicePixelRatio || 1, 2);
+        els.confettiCanvas.width = Math.floor(window.innerWidth * canvasDpr);
+        els.confettiCanvas.height = Math.floor(window.innerHeight * canvasDpr);
+        els.confettiCanvas.style.width = `${window.innerWidth}px`;
+        els.confettiCanvas.style.height = `${window.innerHeight}px`;
+        confettiCtx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
       }
-      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('resize', resizeCanvas, { passive: true });
       resizeCanvas();
 
-      function launchConfetti(isGoalReached = false) {
-        const count = isGoalReached ? 160 : 75;
-        const originX = window.innerWidth / 2;
-        const originY = window.innerHeight * 0.52;
+      function launchEmojiBubbles(isGoalReached = false) {
+        const count = isGoalReached ? 11 : 6;
+        const frag = document.createDocumentFragment();
+        const nodes = [];
 
         for (let i = 0; i < count; i++) {
-          const isEmoji = Math.random() < 0.34;
-          const angle = -Math.PI / 2 + (Math.random() - 0.5) * (isGoalReached ? 1.7 : 1.35);
-          const speed = (isGoalReached ? 10 : 8) + Math.random() * (isGoalReached ? 14 : 10);
+          const el = document.createElement('span');
+          el.className = 'ios-emoji-bubble';
+          el.textContent = CUTE_EMOJIS[i % CUTE_EMOJIS.length];
+          const spreadX = (Math.random() - 0.5) * (isGoalReached ? 260 : 180);
+          const liftY = -(90 + Math.random() * (isGoalReached ? 160 : 110));
+          const rot = `${Math.round((Math.random() - 0.5) * 32)}deg`;
+          const dur = `${(0.75 + Math.random() * 0.35).toFixed(2)}s`;
+          const delay = `${(i * 0.035).toFixed(3)}s`;
+          el.style.setProperty('--dx', `${Math.round(spreadX)}px`);
+          el.style.setProperty('--dy', `${Math.round(liftY)}px`);
+          el.style.setProperty('--rot', rot);
+          el.style.setProperty('--dur', dur);
+          el.style.setProperty('--delay', delay);
+          frag.appendChild(el);
+          nodes.push(el);
+        }
+
+        els.emojiBurstLayer.appendChild(frag);
+        setTimeout(() => {
+          nodes.forEach((n) => n.remove());
+        }, 1400);
+      }
+
+      function launchConfetti(isGoalReached = false) {
+        launchEmojiBubbles(isGoalReached);
+
+        const count = isGoalReached ? 68 : 34;
+        const originX = window.innerWidth / 2;
+        const originY = window.innerHeight * 0.5;
+        const shapes = ['pill', 'circle', 'sparkle'];
+
+        for (let i = 0; i < count; i++) {
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * (isGoalReached ? 1.65 : 1.25);
+          const speed = (isGoalReached ? 7.5 : 6) + Math.random() * (isGoalReached ? 8 : 6);
           confettiParticles.push({
-            x: originX + (Math.random() - 0.5) * 60,
-            y: originY + (Math.random() - 0.5) * 30,
+            x: originX + (Math.random() - 0.5) * 32,
+            y: originY + (Math.random() - 0.5) * 18,
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - (Math.random() * 3),
-            gravity: 0.28 + Math.random() * 0.12,
-            drag: 0.985,
+            vy: Math.sin(angle) * speed - 1.5,
+            gravity: 0.22 + Math.random() * 0.08,
+            drag: 0.975,
             rotation: Math.random() * Math.PI * 2,
-            rotationSpeed: (Math.random() - 0.5) * 0.2,
-            size: isEmoji ? (18 + Math.random() * 10) : (6 + Math.random() * 6),
-            color: COLORS[Math.floor(Math.random() * COLORS.length)],
-            emoji: isEmoji ? EMOJIS[Math.floor(Math.random() * EMOJIS.length)] : null,
+            rotationSpeed: (Math.random() - 0.5) * 0.14,
+            size: 4.5 + Math.random() * 4,
+            color: COLORS[i % COLORS.length],
+            shape: shapes[i % shapes.length],
             alpha: 1,
-            decay: 0.008 + Math.random() * 0.008,
+            decay: 0.015 + Math.random() * 0.009,
           });
         }
 
         if (!confettiAnimId) {
-          animateConfetti();
+          lastFrameTime = performance.now();
+          confettiAnimId = requestAnimationFrame(animateConfetti);
         }
       }
 
-      function animateConfetti() {
-        const ctx = els.confettiCanvas.getContext('2d');
-        ctx.clearRect(0, 0, els.confettiCanvas.width, els.confettiCanvas.height);
+      function animateConfetti(now) {
+        const dt = Math.min((now - lastFrameTime) / 16.667, 2);
+        lastFrameTime = now;
 
-        confettiParticles = confettiParticles.filter((p) => p.alpha > 0.02 && p.y < els.confettiCanvas.height + 60);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        confettiCtx.clearRect(0, 0, w, h);
 
-        for (const p of confettiParticles) {
-          p.vx *= p.drag;
-          p.vy = p.vy * p.drag + p.gravity;
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rotation += p.rotationSpeed;
-          p.alpha -= p.decay;
+        let aliveCount = 0;
+        for (let i = 0; i < confettiParticles.length; i++) {
+          const p = confettiParticles[i];
+          const dragPow = Math.pow(p.drag, dt);
+          p.vx *= dragPow;
+          p.vy = p.vy * dragPow + p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rotation += p.rotationSpeed * dt;
+          p.alpha -= p.decay * dt;
 
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.alpha);
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rotation);
+          if (p.alpha <= 0.02 || p.y > h + 40) continue;
+          confettiParticles[aliveCount++] = p;
 
-          if (p.emoji) {
-            ctx.font = `${p.size}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(p.emoji, 0, 0);
+          confettiCtx.save();
+          confettiCtx.globalAlpha = p.alpha;
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rotation);
+          confettiCtx.fillStyle = p.color;
+
+          if (p.shape === 'circle') {
+            confettiCtx.beginPath();
+            confettiCtx.arc(0, 0, p.size * 0.48, 0, Math.PI * 2);
+            confettiCtx.fill();
+          } else if (p.shape === 'sparkle') {
+            const s = p.size * 0.72;
+            confettiCtx.beginPath();
+            confettiCtx.moveTo(0, -s);
+            confettiCtx.quadraticCurveTo(0, 0, s, 0);
+            confettiCtx.quadraticCurveTo(0, 0, 0, s);
+            confettiCtx.quadraticCurveTo(0, 0, -s, 0);
+            confettiCtx.quadraticCurveTo(0, 0, 0, -s);
+            confettiCtx.fill();
           } else {
-            ctx.fillStyle = p.color;
-            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+            const rw = p.size * 1.15;
+            const rh = p.size * 0.55;
+            const r = rh / 2;
+            confettiCtx.beginPath();
+            confettiCtx.roundRect(-rw / 2, -rh / 2, rw, rh, r);
+            confettiCtx.fill();
           }
-          ctx.restore();
+          confettiCtx.restore();
         }
+        confettiParticles.length = aliveCount;
 
-        if (confettiParticles.length > 0) {
+        if (aliveCount > 0) {
           confettiAnimId = requestAnimationFrame(animateConfetti);
         } else {
-          ctx.clearRect(0, 0, els.confettiCanvas.width, els.confettiCanvas.height);
+          confettiCtx.clearRect(0, 0, w, h);
           confettiAnimId = null;
         }
       }
