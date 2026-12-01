@@ -678,6 +678,16 @@
               class="w-full px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
             />
           </div>
+          <div>
+            <label for="setSyncPassword" class="block text-xs font-semibold text-stone-600 mb-1">🔐 寫入密碼（推送／同步驗證，僅存於本機）</label>
+            <input
+              id="setSyncPassword"
+              type="password"
+              autocomplete="off"
+              placeholder="輸入 Apps Script 設定的寫入密碼"
+              class="w-full px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            />
+          </div>
           <div class="flex flex-wrap gap-2">
             <button id="pullCloudBtn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 transition cursor-pointer">
               ⬇️ 從試算表載入
@@ -897,6 +907,7 @@
         currentPrice: 34.59,
         soundEnabled: true,
         gasUrl: DEFAULT_GAS_URL,
+        syncPassword: '',
         records: {}
       };
 
@@ -979,6 +990,7 @@
         setTargetShares: document.getElementById('setTargetShares'),
         setTargetDate: document.getElementById('setTargetDate'),
         setGasUrl: document.getElementById('setGasUrl'),
+        setSyncPassword: document.getElementById('setSyncPassword'),
         pullCloudBtn: document.getElementById('pullCloudBtn'),
         pushCloudBtn: document.getElementById('pushCloudBtn'),
         cloudSyncMessage: document.getElementById('cloudSyncMessage'),
@@ -1056,20 +1068,43 @@
           setSyncUI('local', '本機模式');
           return null;
         }
+        const pwd = (state.syncPassword || '').trim();
+        if (!pwd) {
+          setSyncUI('error', '🔒 需設定寫入密碼');
+          const err = new Error('UNAUTHORIZED');
+          err.code = 'UNAUTHORIZED';
+          throw err;
+        }
+
+        // Strip sensitive local-only fields before sending data
+        const safePayload = { ...payload, password: pwd };
+        if (safePayload.data && typeof safePayload.data === 'object') {
+          const { syncPassword, gasUrl, ...cleanData } = safePayload.data;
+          safePayload.data = cleanData;
+        }
+
         setSyncUI('syncing', '同步中...');
         try {
           const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload),
+            body: JSON.stringify(safePayload),
           });
           const json = await res.json();
-          if (!json.ok) throw new Error(json.error || '同步失敗');
+          if (!json.ok) {
+            const err = new Error(json.error || '同步失敗');
+            if (json.error === 'UNAUTHORIZED') err.code = 'UNAUTHORIZED';
+            throw err;
+          }
           setSyncUI('synced', 'Google Sheet 已同步');
           return json.data;
         } catch (err) {
           console.error('Google Sheet sync error:', err);
-          setSyncUI('error', '同步失敗');
+          if (err.code === 'UNAUTHORIZED' || err.message === 'UNAUTHORIZED') {
+            setSyncUI('error', '🔒 寫入密碼錯誤');
+          } else {
+            setSyncUI('error', '同步失敗');
+          }
           throw err;
         }
       }
@@ -1535,6 +1570,7 @@
         els.setTargetShares.value = state.targetShares;
         els.setTargetDate.value = state.targetDate;
         els.setGasUrl.value = state.gasUrl || '';
+        els.setSyncPassword.value = state.syncPassword || '';
         els.cloudSyncMessage.classList.add('hidden');
         els.resetConfirmBox.classList.add('hidden');
 
@@ -1770,14 +1806,20 @@
 
       // Sync status button
       els.syncStatusBtn.addEventListener('click', () => {
-        if (state.gasUrl) {
-          cloudPull(true).then(() => {
-            showToast('☁️', 'Google Sheet 同步完成', '已與雲端試算表保持最新狀態');
-          });
-        } else {
+        if (!state.gasUrl) {
           openSettingsModal();
           els.gasGuideBox.classList.remove('hidden');
+          return;
         }
+        if (!state.syncPassword) {
+          openSettingsModal();
+          showCloudMsg('🔐 請輸入寫入密碼並儲存，即可自動同步至 Google Sheet。', false);
+          setTimeout(() => els.setSyncPassword.focus(), 80);
+          return;
+        }
+        cloudPull(true).then(() => {
+          showToast('☁️', 'Google Sheet 同步完成', '已與雲端試算表保持最新狀態');
+        });
       });
 
       // Calendar navigation
@@ -1958,13 +2000,14 @@
         state.targetShares = Math.max(1, Number(els.setTargetShares.value) || 55000);
         state.targetDate = els.setTargetDate.value || '2028-01-01';
         state.gasUrl = gasUrl;
+        state.syncPassword = els.setSyncPassword.value.trim();
 
         saveLocalState();
         closeSettingsModal();
         renderAll();
         showToast('⚙️', '設定已儲存', `${state.symbol} 目標 ${fmtInt(state.targetShares)} 股`);
 
-        if (state.gasUrl) {
+        if (state.gasUrl && state.syncPassword) {
           cloudPost({ action: 'saveSettings', data: state }).catch(() => {});
         }
       });
@@ -1983,6 +2026,7 @@
           return;
         }
         state.gasUrl = url;
+        state.syncPassword = els.setSyncPassword.value.trim();
         saveLocalState();
         await cloudPull(false);
       });
@@ -1999,13 +2043,24 @@
           els.gasGuideBox.classList.remove('hidden');
           return;
         }
+        const pwd = els.setSyncPassword.value.trim();
+        if (!pwd) {
+          showCloudMsg('🔒 請先輸入寫入密碼才能推送至 Google Sheet。', true);
+          els.setSyncPassword.focus();
+          return;
+        }
         state.gasUrl = url;
+        state.syncPassword = pwd;
         saveLocalState();
         try {
           await cloudPost({ action: 'syncAll', data: state });
-          showCloudMsg('✅ 已將目前設定與所有日曆紀錄完整推送至 Google Sheet！');
-        } catch {
-          showCloudMsg('❌ 推送失敗，請檢查網址是否正確且權限為「所有人」。', true);
+          showCloudMsg('✅ 密碼驗證通過！已將目前設定與所有日曆紀錄完整推送至 Google Sheet！');
+        } catch (err) {
+          if (err && (err.code === 'UNAUTHORIZED' || err.message === 'UNAUTHORIZED')) {
+            showCloudMsg('🔒 寫入密碼錯誤！請確認密碼與 Google Apps Script 中設定的一致。', true);
+          } else {
+            showCloudMsg('❌ 推送失敗，請檢查網址是否正確且權限為「所有人」。', true);
+          }
         }
       });
 
@@ -2018,8 +2073,10 @@
       });
       els.confirmResetBtn.addEventListener('click', () => {
         const keepGasUrl = state.gasUrl;
+        const keepSyncPassword = state.syncPassword;
         state = structuredClone(DEFAULT_STATE);
         state.gasUrl = keepGasUrl;
+        state.syncPassword = keepSyncPassword;
         saveLocalState();
         closeSettingsModal();
         renderAll();

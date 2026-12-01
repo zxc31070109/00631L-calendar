@@ -16,6 +16,9 @@
 const SHEET_SETTINGS = 'Settings';
 const SHEET_RECORDS = 'Records';
 
+// 🔐 寫入密碼：請直接在 Google Apps Script 編輯器裡改成你自己的密碼（切勿把真實密碼上傳到公開 GitHub！）
+const WRITE_PASSWORD = 'CHANGE_ME_PASSWORD';
+
 /**
  * 確保工作表與標題列存在
  */
@@ -64,6 +67,12 @@ function doPost(e) {
     lock.waitLock(10000);
     const { settingsSheet, recordsSheet } = ensureSheets_();
     const body = JSON.parse(e.postData.contents || '{}');
+
+    // 🔐 驗證寫入密碼，防止未授權修改試算表
+    if (String(body.password || '') !== String(WRITE_PASSWORD)) {
+      return jsonResponse_({ ok: false, error: 'UNAUTHORIZED' });
+    }
+
     const action = body.action || 'syncAll';
 
     if (action === 'syncAll' && body.data) {
