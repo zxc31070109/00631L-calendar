@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>正二存股達標結算日曆｜00631L Micro-Settlement Tracker</title>
+
+  <!-- Fonts: Inter + Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans TC"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FDFBF7',
+            warmgray: '#F5F2EB',
+            warmborder: '#EDE7DB',
+          },
+          boxShadow: {
+            soft: '0 8px 30px -12px rgba(146, 108, 52, 0.12)',
+            card: '0 4px 20px -6px rgba(146, 108, 52, 0.08)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Tone.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    body {
+      background-color: #FDFBF7;
+      color: #2C2520;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Progress Bar Shimmer */
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+    .progress-shimmer::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.45) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      animation: shimmer 2.4s infinite ease-in-out;
+    }
+
+    /* Stamp Drop Animation */
+    @keyframes stampDrop {
+      0% {
+        transform: scale(2.8) rotate(-22deg);
+        opacity: 0;
+      }
+      55% {
+        transform: scale(0.85) rotate(8deg);
+        opacity: 1;
+      }
+      78% {
+        transform: scale(1.12) rotate(-4deg);
+      }
+      100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+      }
+    }
+    .animate-stamp {
+      animation: stampDrop 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Card Pop Animation */
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Toast Slide Down */
+    @keyframes toastIn {
+      0% { transform: translate(-50%, -24px) scale(0.96); opacity: 0; }
+      100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+    }
+    .toast-enter {
+      animation: toastIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #E2D9C8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #D1C4AD;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16 selection:bg-amber-200 selection:text-amber-950">
+
+  <!-- Full-screen Confetti Canvas -->
+  <canvas id="confettiCanvas" class="fixed inset-0 z-50 pointer-events-none"></canvas>
+
+  <!-- Floating Celebration Toast -->
+  <div id="toastBanner" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] sm:max-w-lg">
+    <div id="toastContent" class="flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-stone-900/90 backdrop-blur-md text-white shadow-2xl border border-amber-400/30">
+      <span id="toastIcon" class="text-2xl shrink-0">🪙</span>
+      <div class="text-sm leading-snug">
+        <div id="toastTitle" class="font-bold text-amber-300"></div>
+        <div id="toastSub" class="text-stone-200 text-xs mt-0.5 tabular-nums"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
+
+    <!-- MODULE A: Header -->
+    <header class="bg-white rounded-3xl border border-warmborder shadow-card px-5 py-4 sm:px-7 sm:py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="headerSymbolBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-sm">
+            📈 00631L 元大台灣50正2
+          </span>
+          <span id="headerTargetBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-warmgray text-stone-600 border border-warmborder">
+            🎯 目標日 2028-01-01
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-800">
+          存股達標結算日曆
+        </h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <!-- Current Price Input -->
+        <div class="flex items-center gap-2 bg-warmgray border border-warmborder rounded-2xl px-3.5 py-2 focus-within:ring-2 focus-within:ring-amber-400/60 focus-within:border-amber-400 transition">
+          <label for="currentPriceInput" class="text-xs font-semibold text-stone-500 whitespace-nowrap">目前市價</label>
+          <div class="flex items-center">
+            <span class="text-xs font-bold text-stone-400 mr-1">$</span>
+            <input
+              id="currentPriceInput"
+              type="number"
+              step="0.01"
+              min="0"
+              class="w-20 sm:w-24 bg-transparent text-right font-bold text-stone-800 tabular-nums focus:outline-none text-sm sm:text-base"
+              placeholder="34.59"
+            />
+          </div>
+        </div>
+
+        <!-- Cloud Sync Status Button -->
+        <button
+          id="syncStatusBtn"
+          type="button"
+          title="Google Sheet 雲端同步狀態"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-semibold border border-warmborder bg-warmgray hover:bg-amber-50 hover:border-amber-200 text-stone-600 transition cursor-pointer"
+        >
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+          <span id="syncLabel">本機模式</span>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button
+          id="soundToggleBtn"
+          type="button"
+          title="切換結算音效"
+          class="w-10 h-10 rounded-2xl border border-warmborder bg-warmgray hover:bg-amber-50 hover:border-amber-200 flex items-center justify-center text-lg transition cursor-pointer"
+        >
+          🔊
+        </button>
+
+        <!-- Settings Button -->
+        <button
+          id="openSettingsBtn"
+          type="button"
+          title="基礎部位、目標與 Google Sheet 設定"
+          class="inline-flex items-center gap-1.5 px-3.5 h-10 rounded-2xl border border-warmborder bg-warmgray hover:bg-amber-50 hover:border-amber-200 text-sm font-semibold text-stone-700 transition cursor-pointer"
+        >
+          <span>⚙️</span>
+          <span class="hidden sm:inline">設定</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MODULE B: Dashboard -->
+    <section class="space-y-4">
+      <!-- Goal Progress Main Card -->
+      <div class="bg-white rounded-3xl border border-warmborder shadow-soft p-5 sm:p-7">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-600">達標累積進度</span>
+              <span id="progressPercentBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-700 tabular-nums">
+                47.27%
+              </span>
+            </div>
+            <div class="flex items-baseline flex-wrap gap-x-2 gap-y-1">
+              <span id="totalSharesText" class="text-3xl sm:text-4xl font-extrabold text-stone-900 tabular-nums">26,000</span>
+              <span class="text-sm sm:text-base font-semibold text-stone-400 tabular-nums">/ <span id="targetSharesText">55,000</span> 股</span>
+            </div>
+          </div>
+
+          <div id="paceInfoBox" class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <div class="bg-warmgray border border-warmborder rounded-2xl px-3.5 py-2 text-xs sm:text-sm">
+              <span class="text-stone-500">還差 </span>
+              <span id="remainingSharesText" class="font-bold text-stone-800 tabular-nums">29,000 股</span>
+            </div>
+            <div class="bg-amber-50/90 border border-amber-200/80 rounded-2xl px-3.5 py-2 text-xs sm:text-sm">
+              <span class="text-amber-700">倒數 <strong id="daysLeftText" class="tabular-nums">396</strong> 天 · 建議每月 </span>
+              <span id="monthlySuggestedText" class="font-extrabold text-orange-600 tabular-nums">+2,229 股</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shimmer Progress Bar -->
+        <div class="mt-5">
+          <div class="h-4 sm:h-5 w-full bg-warmgray rounded-full overflow-hidden p-0.5 border border-warmborder">
+            <div
+              id="progressBarFill"
+              class="relative h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 progress-shimmer transition-all duration-700 ease-out"
+              style="width: 0%"
+            ></div>
+          </div>
+
+          <!-- Milestones -->
+          <div id="milestonesRow" class="mt-3 grid grid-cols-5 gap-1 text-center"></div>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <!-- KPI 1: Avg Price -->
+        <div class="bg-white rounded-3xl border border-warmborder shadow-card p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-stone-500">持有均價</span>
+            <span class="text-base">🏷️</span>
+          </div>
+          <div class="mt-2">
+            <div id="kpiAvgPrice" class="text-xl sm:text-2xl font-extrabold text-stone-900 tabular-nums">$34.59</div>
+            <div id="kpiTotalCost" class="text-xs text-stone-400 mt-1 tabular-nums">總投入 $899,340</div>
+          </div>
+        </div>
+
+        <!-- KPI 2: Market Value -->
+        <div class="bg-white rounded-3xl border border-warmborder shadow-card p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-stone-500">當前總市值</span>
+            <span class="text-base">💰</span>
+          </div>
+          <div class="mt-2">
+            <div id="kpiMarketValue" class="text-xl sm:text-2xl font-extrabold text-stone-900 tabular-nums">$899,340</div>
+            <div id="kpiLotsText" class="text-xs text-stone-400 mt-1 tabular-nums">約當 26.00 張</div>
+          </div>
+        </div>
+
+        <!-- KPI 3: Unrealized PnL (Taiwan Convention: Red=Profit, Green=Loss) -->
+        <div id="kpiPnlCard" class="bg-white rounded-3xl border border-warmborder shadow-card p-4 sm:p-5 flex flex-col justify-between transition-colors">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-stone-500">未實現損益</span>
+            <span id="kpiPnlIcon" class="text-base">✨</span>
+          </div>
+          <div class="mt-2">
+            <div id="kpiPnlAmount" class="text-xl sm:text-2xl font-extrabold text-slate-600 tabular-nums">$0</div>
+            <div id="kpiPnlRoi" class="text-xs font-semibold text-slate-400 mt-1 tabular-nums">報酬率 0.00%</div>
+          </div>
+        </div>
+
+        <!-- KPI 4: Calendar Records -->
+        <div class="bg-white rounded-3xl border border-warmborder shadow-card p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-stone-500">日曆買入紀錄</span>
+            <span class="text-base">🪙</span>
+          </div>
+          <div class="mt-2">
+            <div id="kpiRecordCount" class="text-xl sm:text-2xl font-extrabold text-stone-900 tabular-nums">0 次</div>
+            <div id="kpiRecordShares" class="text-xs text-stone-400 mt-1 tabular-nums">日曆累積 +0 股</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN INTERACTION AREA: 12-col Grid (8 Calendar + 4 Sidebar Log) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- MODULE C: Interactive Calendar (8 cols) -->
+      <div class="lg:col-span-8 bg-white rounded-3xl border border-warmborder shadow-soft p-4 sm:p-6">
+        <!-- Calendar Header Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="flex items-center gap-2">
+            <button
+              id="prevMonthBtn"
+              type="button"
+              class="w-9 h-9 rounded-xl bg-warmgray hover:bg-amber-100 text-stone-700 flex items-center justify-center font-bold transition cursor-pointer"
+              aria-label="上個月"
+            >
+              ◀
+            </button>
+            <h2 id="calendarMonthTitle" class="text-lg sm:text-xl font-extrabold text-stone-800 px-2 min-w-[130px] text-center tabular-nums">
+              2026 年 12 月
+            </h2>
+            <button
+              id="nextMonthBtn"
+              type="button"
+              class="w-9 h-9 rounded-xl bg-warmgray hover:bg-amber-100 text-stone-700 flex items-center justify-center font-bold transition cursor-pointer"
+              aria-label="下個月"
+            >
+              ▶
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="goTodayBtn"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs font-bold bg-warmgray hover:bg-amber-100 text-stone-700 border border-warmborder transition cursor-pointer"
+            >
+              回到今天
+            </button>
+          </div>
+        </div>
+
+        <!-- Weekday Headers -->
+        <div class="grid grid-cols-7 gap-1.5 sm:gap-2 mb-2 text-center text-xs font-bold text-stone-400">
+          <div class="text-rose-400">日</div>
+          <div>一</div>
+          <div>二</div>
+          <div>三</div>
+          <div>四</div>
+          <div>五</div>
+          <div class="text-emerald-500">六</div>
+        </div>
+
+        <!-- Calendar Days Grid -->
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+
+        <!-- Legend -->
+        <div class="mt-4 pt-3.5 border-t border-warmborder flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> 今日</span>
+            <span class="inline-flex items-center gap-1">🪙 已結算加碼</span>
+            <span class="inline-flex items-center gap-1">👑 目標日</span>
+          </div>
+          <span>點擊任意日期即可結算入袋</span>
+        </div>
+      </div>
+
+      <!-- MODULE D: Sidebar Settlement Log (4 cols) -->
+      <aside class="lg:col-span-4 bg-white rounded-3xl border border-warmborder shadow-soft p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base sm:text-lg font-extrabold text-stone-800 flex items-center gap-2">
+            <span>📒</span>
+            <span>結算紀錄本</span>
+          </h2>
+          <span id="logCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-warmgray text-stone-500 tabular-nums">
+            0 筆
+          </span>
+        </div>
+
+        <!-- Pinned Base Position Card -->
+        <div class="rounded-2xl bg-warmgray border border-warmborder p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-lg">🏁 初始起點部位</span>
+            <button
+              id="quickEditBaseBtn"
+              type="button"
+              class="text-xs font-semibold text-stone-500 hover:text-orange-600 underline underline-offset-2 cursor-pointer"
+            >
+              修改起點
+            </button>
+          </div>
+          <div class="flex items-baseline justify-between pt-1">
+            <span id="baseCardShares" class="text-lg font-extrabold text-stone-800 tabular-nums">26,000 股</span>
+            <span id="baseCardPrice" class="text-xs font-semibold text-stone-500 tabular-nums">均價 $34.59</span>
+          </div>
+          <div id="baseCardCost" class="text-xs text-stone-400 tabular-nums">初始投入 $899,340</div>
+        </div>
+
+        <!-- Records List -->
+        <div id="recordsLogList" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1"></div>
+      </aside>
+    </section>
+  </div>
+
+  <!-- MODULE E: Daily Settlement Modal -->
+  <div id="recordModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl border border-warmborder shadow-2xl w-full max-w-md overflow-hidden animate-pop">
+      <div class="px-6 pt-5 pb-4 border-b border-warmborder flex items-center justify-between bg-cream">
+        <div>
+          <span class="text-xs font-bold text-amber-600">微小結算打卡</span>
+          <h3 id="recordModalDateTitle" class="text-lg font-extrabold text-stone-800 tabular-nums">2026-12-01</h3>
+        </div>
+        <button id="closeRecordModalBtn" type="button" class="w-8 h-8 rounded-full bg-warmgray hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <form id="recordForm" class="p-6 space-y-4">
+        <!-- Shares Input -->
+        <div>
+          <label for="recSharesInput" class="block text-xs font-bold text-stone-600 mb-1.5">買入股數（股）<span class="text-rose-500">*</span></label>
+          <input
+            id="recSharesInput"
+            type="number"
+            min="1"
+            step="1"
+            required
+            placeholder="例如：100"
+            class="w-full px-4 py-2.5 rounded-2xl bg-warmgray border border-warmborder text-stone-900 font-bold text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+          />
+          <!-- Quick Add Buttons -->
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" data-add-shares="10" class="quick-share-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/70 transition cursor-pointer">+10股</button>
+            <button type="button" data-add-shares="50" class="quick-share-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/70 transition cursor-pointer">+50股</button>
+            <button type="button" data-add-shares="100" class="quick-share-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/70 transition cursor-pointer">+100股</button>
+            <button type="button" data-add-shares="500" class="quick-share-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/70 transition cursor-pointer">+500股</button>
+            <button type="button" data-add-shares="1000" class="quick-share-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/70 transition cursor-pointer">+1,000股</button>
+          </div>
+        </div>
+
+        <!-- Price Input -->
+        <div>
+          <label for="recPriceInput" class="block text-xs font-bold text-stone-600 mb-1.5">當日成交均價（元）<span class="text-rose-500">*</span></label>
+          <input
+            id="recPriceInput"
+            type="number"
+            min="0.01"
+            step="0.01"
+            required
+            placeholder="34.59"
+            class="w-full px-4 py-2.5 rounded-2xl bg-warmgray border border-warmborder text-stone-900 font-bold text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400"
+          />
+        </div>
+
+        <!-- Note Input -->
+        <div>
+          <label for="recNoteInput" class="block text-xs font-bold text-stone-600 mb-1.5">心情或備註（選填）</label>
+          <input
+            id="recNoteInput"
+            type="text"
+            maxlength="80"
+            placeholder="例如：發薪日定期加碼、逢低撿便宜"
+            class="w-full px-4 py-2.5 rounded-2xl bg-warmgray border border-warmborder text-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+          />
+        </div>
+
+        <!-- Live Settlement Preview Box -->
+        <div class="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/70 border border-amber-200/80 p-4 space-y-2 text-xs">
+          <div class="font-bold text-amber-800 flex items-center gap-1.5">
+            <span>🔮</span><span>即時結算預覽</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stone-500">本次投入金額</span>
+            <span id="previewAmount" class="font-extrabold text-stone-800 tabular-nums">$0</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stone-500">結算後總持有</span>
+            <span id="previewTotalShares" class="font-extrabold text-orange-600 tabular-nums">26,000 股 (47.27%)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-stone-500">結算後新均價</span>
+            <span id="previewNewAvg" class="font-extrabold text-stone-800 tabular-nums">$34.59</span>
+          </div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="recordErrorMsg" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+
+        <!-- Two-step Delete Confirmation (hidden by default) -->
+        <div id="deleteConfirmBox" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-3.5 space-y-2.5">
+          <div class="text-xs font-bold text-rose-700">確定要刪除這筆買入結算紀錄嗎？</div>
+          <div class="flex gap-2">
+            <button id="cancelDeleteRecBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold bg-white border border-stone-200 text-stone-600 hover:bg-stone-50 cursor-pointer">取消</button>
+            <button id="confirmDeleteRecBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer">確定刪除</button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2.5 pt-1">
+          <button
+            id="deleteRecordBtn"
+            type="button"
+            class="hidden px-4 py-3 rounded-2xl text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 transition cursor-pointer"
+          >
+            刪除
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-3 px-5 rounded-2xl text-sm font-extrabold text-white bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 shadow-md hover:shadow-lg transition cursor-pointer"
+          >
+            ✨ 確認結算入袋
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODULE F: Settings & Google Sheet Sync Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl border border-warmborder shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-pop">
+      <div class="px-6 pt-5 pb-4 border-b border-warmborder flex items-center justify-between bg-cream shrink-0">
+        <div>
+          <span class="text-xs font-bold text-amber-600">基礎設定與雲端資料庫</span>
+          <h3 class="text-lg font-extrabold text-stone-800">部位、目標與 Google Sheet</h3>
+        </div>
+        <button id="closeSettingsModalBtn" type="button" class="w-8 h-8 rounded-full bg-warmgray hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <form id="settingsForm" class="p-6 space-y-5 overflow-y-auto">
+        <!-- Target Symbol -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="setSymbol" class="block text-xs font-bold text-stone-600 mb-1">標的代號</label>
+            <input id="setSymbol" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl bg-warmgray border border-warmborder text-sm font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label for="setSymbolName" class="block text-xs font-bold text-stone-600 mb-1">標的名稱</label>
+            <input id="setSymbolName" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl bg-warmgray border border-warmborder text-sm font-bold text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+        </div>
+
+        <!-- Base Position -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="setBaseShares" class="block text-xs font-bold text-stone-600 mb-1">初始持有股數（股）</label>
+            <input id="setBaseShares" type="number" min="0" step="1" required class="w-full px-3.5 py-2.5 rounded-2xl bg-warmgray border border-warmborder text-sm font-bold text-stone-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label for="setBaseAvgPrice" class="block text-xs font-bold text-stone-600 mb-1">初始均價（元）</label>
+            <input id="setBaseAvgPrice" type="number" min="0" step="0.01" required class="w-full px-3.5 py-2.5 rounded-2xl bg-warmgray border border-warmborder text-sm font-bold text-stone-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+        </div>
+
+        <!-- Goal -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="setTargetShares" class="block text-xs font-bold text-stone-600 mb-1">目標總股數（股）</label>
+            <input id="setTargetShares" type="number" min="1" step="1" required class="w-full px-3.5 py-2.5 rounded-2xl bg-warmgray border border-warmborder text-sm font-bold text-stone-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label for="setTargetDate" class="block text-xs font-bold text-stone-600 mb-1">目標日期</label>
+            <input id="setTargetDate" type="date" required class="w-full px-3.5 py-2.5 rounded-2xl bg-warmgray border border-warmborder text-sm font-bold text-stone-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+        </div>
+
+        <!-- Google Sheets Database Integration -->
+        <div class="rounded-2xl bg-emerald-50/60 border border-emerald-200/80 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-800 flex items-center gap-1.5">
+              <span>📊</span><span>Google Sheet 雲端資料庫（選填）</span>
+            </span>
+            <a href="https://github.com" id="gasGuideToggle" class="text-xs font-semibold text-emerald-700 underline underline-offset-2">如何設定？</a>
+          </div>
+          <div>
+            <label for="setGasUrl" class="block text-xs font-semibold text-stone-600 mb-1">Apps Script 網頁應用程式網址 (Web App URL)</label>
+            <input
+              id="setGasUrl"
+              type="url"
+              placeholder="https://script.google.com/macros/s/..../exec"
+              class="w-full px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-xs text-stone-800 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="pullCloudBtn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 transition cursor-pointer">
+              ⬇️ 從試算表載入
+            </button>
+            <button id="pushCloudBtn" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">
+              ⬆️ 推送本機至試算表
+            </button>
+          </div>
+          <div id="cloudSyncMessage" class="hidden text-xs font-semibold rounded-xl px-3 py-2"></div>
+          <div id="gasGuideBox" class="hidden text-xs text-stone-600 bg-white/90 rounded-xl p-3 border border-emerald-100 space-y-1.5 leading-relaxed">
+            <div class="font-bold text-stone-800">2 分鐘串接 Google Sheet 步驟：</div>
+            <ol class="list-decimal list-inside space-y-1">
+              <li>開啟新試算表（sheets.new），點選「擴充功能」→「Apps Script」。</li>
+              <li>貼上本專案 <code class="px-1 py-0.5 bg-warmgray rounded">google-apps-script/Code.gs</code> 的程式碼並儲存。</li>
+              <li>點選「部署」→「新增部署作業」→ 類型選「網頁應用程式」。</li>
+              <li>執行身分選「我」，誰可以存取選「所有人」，按部署並複製網址。</li>
+              <li>將網址貼到上方欄位並儲存，日後所有打卡都會自動同步到你的試算表！</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Save Settings Button -->
+        <button
+          type="submit"
+          class="w-full py-3 rounded-2xl text-sm font-extrabold text-white bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 shadow-md transition cursor-pointer"
+        >
+          儲存設定
+        </button>
+
+        <!-- Two-step Reset Section -->
+        <div class="pt-3 border-t border-warmborder">
+          <button
+            id="triggerResetBtn"
+            type="button"
+            class="w-full py-2.5 rounded-2xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 transition cursor-pointer"
+          >
+            清除所有紀錄並恢復預設值
+          </button>
+
+          <div id="resetConfirmBox" class="hidden mt-3 rounded-2xl bg-rose-50 border border-rose-200 p-4 space-y-3">
+            <div class="text-xs font-bold text-rose-700 leading-relaxed">
+              ⚠️ 這將清空本機所有日曆買入紀錄，並恢復 00631L 預設初始部位（不影響 Google Sheet 連線前已備份的資料，除非再次推送）。確定要清空嗎？
+            </div>
+            <div class="flex gap-2">
+              <button id="cancelResetBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold bg-white border border-stone-200 text-stone-600 hover:bg-stone-50 cursor-pointer">取消</button>
+              <button id="confirmResetBtn" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 cursor-pointer">確定清空</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'etf_micro_settlement_00631L_v1';
+
+      const DEFAULT_STATE = {
+        symbol: '00631L',
+        symbolName: '元大台灣50正2',
+        baseShares: 26000,
+        baseAvgPrice: 34.59,
+        targetShares: 55000,
+        targetDate: '2028-01-01',
+        currentPrice: 34.59,
+        soundEnabled: true,
+        gasUrl: '',
+        records: {}
+      };
+
+      // App State
+      let state = loadState();
+      const today = new Date();
+      let viewYear = today.getFullYear();
+      let viewMonth = today.getMonth(); // 0-indexed
+      let activeDateKey = null;
+      let justStampedDateKey = null;
+      let toastTimer = null;
+      let priceSyncTimer = null;
+
+      // DOM References
+      const els = {
+        headerSymbolBadge: document.getElementById('headerSymbolBadge'),
+        headerTargetBadge: document.getElementById('headerTargetBadge'),
+        currentPriceInput: document.getElementById('currentPriceInput'),
+        syncStatusBtn: document.getElementById('syncStatusBtn'),
+        syncDot: document.getElementById('syncDot'),
+        syncLabel: document.getElementById('syncLabel'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+
+        progressPercentBadge: document.getElementById('progressPercentBadge'),
+        totalSharesText: document.getElementById('totalSharesText'),
+        targetSharesText: document.getElementById('targetSharesText'),
+        paceInfoBox: document.getElementById('paceInfoBox'),
+        progressBarFill: document.getElementById('progressBarFill'),
+        milestonesRow: document.getElementById('milestonesRow'),
+
+        kpiAvgPrice: document.getElementById('kpiAvgPrice'),
+        kpiTotalCost: document.getElementById('kpiTotalCost'),
+        kpiMarketValue: document.getElementById('kpiMarketValue'),
+        kpiLotsText: document.getElementById('kpiLotsText'),
+        kpiPnlCard: document.getElementById('kpiPnlCard'),
+        kpiPnlIcon: document.getElementById('kpiPnlIcon'),
+        kpiPnlAmount: document.getElementById('kpiPnlAmount'),
+        kpiPnlRoi: document.getElementById('kpiPnlRoi'),
+        kpiRecordCount: document.getElementById('kpiRecordCount'),
+        kpiRecordShares: document.getElementById('kpiRecordShares'),
+
+        prevMonthBtn: document.getElementById('prevMonthBtn'),
+        nextMonthBtn: document.getElementById('nextMonthBtn'),
+        goTodayBtn: document.getElementById('goTodayBtn'),
+        calendarMonthTitle: document.getElementById('calendarMonthTitle'),
+        calendarGrid: document.getElementById('calendarGrid'),
+
+        logCountBadge: document.getElementById('logCountBadge'),
+        baseCardShares: document.getElementById('baseCardShares'),
+        baseCardPrice: document.getElementById('baseCardPrice'),
+        baseCardCost: document.getElementById('baseCardCost'),
+        quickEditBaseBtn: document.getElementById('quickEditBaseBtn'),
+        recordsLogList: document.getElementById('recordsLogList'),
+
+        recordModal: document.getElementById('recordModal'),
+        recordModalDateTitle: document.getElementById('recordModalDateTitle'),
+        closeRecordModalBtn: document.getElementById('closeRecordModalBtn'),
+        recordForm: document.getElementById('recordForm'),
+        recSharesInput: document.getElementById('recSharesInput'),
+        recPriceInput: document.getElementById('recPriceInput'),
+        recNoteInput: document.getElementById('recNoteInput'),
+        previewAmount: document.getElementById('previewAmount'),
+        previewTotalShares: document.getElementById('previewTotalShares'),
+        previewNewAvg: document.getElementById('previewNewAvg'),
+        recordErrorMsg: document.getElementById('recordErrorMsg'),
+        deleteRecordBtn: document.getElementById('deleteRecordBtn'),
+        deleteConfirmBox: document.getElementById('deleteConfirmBox'),
+        cancelDeleteRecBtn: document.getElementById('cancelDeleteRecBtn'),
+        confirmDeleteRecBtn: document.getElementById('confirmDeleteRecBtn'),
+
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsModalBtn: document.getElementById('closeSettingsModalBtn'),
+        settingsForm: document.getElementById('settingsForm'),
+        setSymbol: document.getElementById('setSymbol'),
+        setSymbolName: document.getElementById('setSymbolName'),
+        setBaseShares: document.getElementById('setBaseShares'),
+        setBaseAvgPrice: document.getElementById('setBaseAvgPrice'),
+        setTargetShares: document.getElementById('setTargetShares'),
+        setTargetDate: document.getElementById('setTargetDate'),
+        setGasUrl: document.getElementById('setGasUrl'),
+        pullCloudBtn: document.getElementById('pullCloudBtn'),
+        pushCloudBtn: document.getElementById('pushCloudBtn'),
+        cloudSyncMessage: document.getElementById('cloudSyncMessage'),
+        gasGuideToggle: document.getElementById('gasGuideToggle'),
+        gasGuideBox: document.getElementById('gasGuideBox'),
+        triggerResetBtn: document.getElementById('triggerResetBtn'),
+        resetConfirmBox: document.getElementById('resetConfirmBox'),
+        cancelResetBtn: document.getElementById('cancelResetBtn'),
+        confirmResetBtn: document.getElementById('confirmResetBtn'),
+
+        toastBanner: document.getElementById('toastBanner'),
+        toastIcon: document.getElementById('toastIcon'),
+        toastTitle: document.getElementById('toastTitle'),
+        toastSub: document.getElementById('toastSub'),
+        confettiCanvas: document.getElementById('confettiCanvas'),
+      };
+
+      // ==========================================
+      // State Persistence (localStorage + Google Sheets)
+      // ==========================================
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            records: parsed.records && typeof parsed.records === 'object' ? parsed.records : {}
+          };
+        } catch {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      function saveLocalState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save to localStorage:', err);
+        }
+      }
+
+      function setSyncUI(status, text) {
+        const dotColors = {
+          local: 'bg-stone-400',
+          syncing: 'bg-amber-400 animate-pulse',
+          synced: 'bg-emerald-500',
+          error: 'bg-rose-500',
+        };
+        els.syncDot.className = `w-2 h-2 rounded-full ${dotColors[status] || dotColors.local}`;
+        els.syncLabel.textContent = text;
+      }
+
+      function showCloudMsg(text, isError = false) {
+        els.cloudSyncMessage.textContent = text;
+        els.cloudSyncMessage.className = `text-xs font-semibold rounded-xl px-3 py-2 ${
+          isError
+            ? 'bg-rose-50 text-rose-700 border border-rose-200'
+            : 'bg-emerald-100/80 text-emerald-800 border border-emerald-200'
+        }`;
+        els.cloudSyncMessage.classList.remove('hidden');
+      }
+
+      async function cloudPost(payload) {
+        const url = (state.gasUrl || '').trim();
+        if (!url) {
+          setSyncUI('local', '本機模式');
+          return null;
+        }
+        setSyncUI('syncing', '同步中...');
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+          });
+          const json = await res.json();
+          if (!json.ok) throw new Error(json.error || '同步失敗');
+          setSyncUI('synced', 'Google Sheet 已同步');
+          return json.data;
+        } catch (err) {
+          console.error('Google Sheet sync error:', err);
+          setSyncUI('error', '同步失敗');
+          throw err;
+        }
+      }
+
+      async function cloudPull(silent = false) {
+        const url = (state.gasUrl || '').trim();
+        if (!url) {
+          setSyncUI('local', '本機模式');
+          return;
+        }
+        setSyncUI('syncing', '載入雲端...');
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const res = await fetch(`${url}${sep}t=${Date.now()}`);
+          const json = await res.json();
+          if (!json.ok) throw new Error(json.error || '讀取失敗');
+
+          if (json.data && json.data.initialized) {
+            state = {
+              ...state,
+              symbol: json.data.symbol || state.symbol,
+              symbolName: json.data.symbolName || state.symbolName,
+              baseShares: Number(json.data.baseShares ?? state.baseShares),
+              baseAvgPrice: Number(json.data.baseAvgPrice ?? state.baseAvgPrice),
+              targetShares: Number(json.data.targetShares ?? state.targetShares),
+              targetDate: json.data.targetDate || state.targetDate,
+              currentPrice: Number(json.data.currentPrice ?? state.currentPrice),
+              soundEnabled: json.data.soundEnabled !== undefined ? Boolean(json.data.soundEnabled) : state.soundEnabled,
+              records: json.data.records || {},
+            };
+            saveLocalState();
+            renderAll();
+          }
+          setSyncUI('synced', 'Google Sheet 已同步');
+          if (!silent) {
+            showCloudMsg('✅ 已成功從 Google Sheet 載入最新資料！');
+          }
+        } catch (err) {
+          console.error('Cloud pull failed:', err);
+          setSyncUI('error', '雲端連線失敗');
+          if (!silent) {
+            showCloudMsg('❌ 無法連線至 Google Sheet，請確認網址與「所有人」存取權限。', true);
+          }
+        }
+      }
+
+      // ==========================================
+      // Financial Calculations (PRD Section 4)
+      // ==========================================
+      function computeMetrics(customRecords = state.records, customBaseShares = state.baseShares, customBaseAvg = state.baseAvgPrice) {
+        const s0 = Number(customBaseShares) || 0;
+        const p0 = Number(customBaseAvg) || 0;
+        const pNow = Number(state.currentPrice) || 0;
+        const sTarget = Math.max(1, Number(state.targetShares) || 1);
+
+        let calShares = 0;
+        let calCost = 0;
+        let recordCount = 0;
+
+        Object.values(customRecords || {}).forEach((rec) => {
+          const s = Number(rec.shares) || 0;
+          const p = Number(rec.price) || 0;
+          if (s > 0) {
+            calShares += s;
+            calCost += s * p;
+            recordCount += 1;
+          }
+        });
+
+        const totalShares = s0 + calShares;
+        const totalCost = s0 * p0 + calCost;
+        const avgPrice = totalShares > 0 ? totalCost / totalShares : 0;
+        const marketValue = totalShares * pNow;
+        const lots = totalShares / 1000;
+        const pnl = marketValue - totalCost;
+        const roi = totalCost > 0 ? (pnl / totalCost) * 100 : 0;
+
+        const progress = Math.min(100, (totalShares / sTarget) * 100);
+        const remainingShares = Math.max(0, sTarget - totalShares);
+
+        // Days to target date
+        const nowMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const targetParts = (state.targetDate || '2028-01-01').split('-').map(Number);
+        const targetDt = new Date(targetParts[0], (targetParts[1] || 1) - 1, targetParts[2] || 1);
+        const diffMs = targetDt.getTime() - nowMidnight.getTime();
+        const daysLeft = Math.max(0, Math.ceil(diffMs / 86400000));
+        const monthsLeft = Math.max(1, daysLeft / 30.4375);
+        const monthlySuggested = remainingShares > 0 ? Math.ceil(remainingShares / monthsLeft) : 0;
+
+        return {
+          totalShares,
+          totalCost,
+          avgPrice,
+          marketValue,
+          lots,
+          pnl,
+          roi,
+          progress,
+          remainingShares,
+          daysLeft,
+          monthlySuggested,
+          calShares,
+          recordCount,
+          sTarget,
+        };
+      }
+
+      // ==========================================
+      // Formatters
+      // ==========================================
+      function fmtInt(n) {
+        return Math.round(Number(n) || 0).toLocaleString('zh-TW');
+      }
+      function fmtCurrency(n) {
+        const val = Math.round(Number(n) || 0);
+        return (val < 0 ? '-$' : '$') + Math.abs(val).toLocaleString('zh-TW');
+      }
+      function fmtSignedCurrency(n) {
+        const val = Math.round(Number(n) || 0);
+        if (val > 0) return '+$' + val.toLocaleString('zh-TW');
+        if (val < 0) return '-$' + Math.abs(val).toLocaleString('zh-TW');
+        return '$0';
+      }
+      function fmtPrice(n) {
+        return (Number(n) || 0).toFixed(2);
+      }
+      function fmtDateKey(y, mZeroIdx, d) {
+        const mm = String(mZeroIdx + 1).padStart(2, '0');
+        const dd = String(d).padStart(2, '0');
+        return `${y}-${mm}-${dd}`;
+      }
+      function getTodayKey() {
+        return fmtDateKey(today.getFullYear(), today.getMonth(), today.getDate());
+      }
+      function fmtShortMilestone(shares) {
+        if (shares === 0) return '起點 0';
+        if (shares >= 10000) {
+          const wan = shares / 10000;
+          return `${Number.isInteger(wan) ? wan : wan.toFixed(1)}萬股`;
+        }
+        return `${fmtInt(shares)}股`;
+      }
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ==========================================
+      // Render Functions
+      // ==========================================
+      function renderHeader() {
+        els.headerSymbolBadge.textContent = `📈 ${state.symbol} ${state.symbolName}`;
+        els.headerTargetBadge.textContent = `🎯 目標日 ${state.targetDate}`;
+        if (document.activeElement !== els.currentPriceInput) {
+          els.currentPriceInput.value = state.currentPrice;
+        }
+        els.soundToggleBtn.textContent = state.soundEnabled ? '🔊' : '🔇';
+        if (!state.gasUrl) {
+          setSyncUI('local', '本機模式');
+        }
+      }
+
+      function renderDashboard() {
+        const m = computeMetrics();
+
+        els.totalSharesText.textContent = fmtInt(m.totalShares);
+        els.targetSharesText.textContent = fmtInt(m.sTarget);
+        els.progressPercentBadge.textContent = `${m.progress.toFixed(2)}%`;
+        els.progressBarFill.style.width = `${m.progress}%`;
+
+        // Pace / Goal Reached Box
+        if (m.remainingShares === 0) {
+          els.paceInfoBox.innerHTML = `
+            <div class="bg-gradient-to-r from-amber-100 to-orange-100 border border-amber-300 rounded-2xl px-4 py-2 text-xs sm:text-sm font-extrabold text-orange-700 flex items-center gap-1.5">
+              <span>🎉</span>
+              <span>恭喜達成 ${fmtInt(m.sTarget)} 股終極目標！繼續複利滾雪球！</span>
+            </div>
+          `;
+        } else {
+          els.paceInfoBox.innerHTML = `
+            <div class="bg-warmgray border border-warmborder rounded-2xl px-3.5 py-2 text-xs sm:text-sm">
+              <span class="text-stone-500">還差 </span>
+              <span class="font-bold text-stone-800 tabular-nums">${fmtInt(m.remainingShares)} 股</span>
+            </div>
+            <div class="bg-amber-50/90 border border-amber-200/80 rounded-2xl px-3.5 py-2 text-xs sm:text-sm">
+              <span class="text-amber-700">倒數 <strong class="tabular-nums">${fmtInt(m.daysLeft)}</strong> 天 · 建議每月 </span>
+              <span class="font-extrabold text-orange-600 tabular-nums">+${fmtInt(m.monthlySuggested)} 股</span>
+            </div>
+          `;
+        }
+
+        // Milestones (default 55,000 -> 0, 30000, 40000, 50000, 55000; otherwise smart 5 nodes)
+        let milestones;
+        if (m.sTarget === 55000) {
+          milestones = [0, 30000, 40000, 50000, 55000];
+        } else {
+          milestones = [
+            0,
+            Math.round(m.sTarget * 0.25),
+            Math.round(m.sTarget * 0.5),
+            Math.round(m.sTarget * 0.75),
+            m.sTarget,
+          ];
+        }
+
+        els.milestonesRow.innerHTML = milestones.map((val, idx) => {
+          const reached = m.totalShares >= val;
+          const isGoal = idx === milestones.length - 1;
+          return `
+            <div class="flex flex-col items-center gap-1">
+              <div class="w-2.5 h-2.5 rounded-full transition-colors ${
+                reached
+                  ? 'bg-gradient-to-r from-amber-400 to-orange-500 ring-4 ring-amber-100'
+                  : 'bg-stone-200'
+              }"></div>
+              <span class="text-[11px] sm:text-xs font-bold tabular-nums ${
+                reached ? 'text-orange-600' : 'text-stone-400'
+              }">
+                ${isGoal ? '👑 ' : ''}${fmtShortMilestone(val)}
+              </span>
+            </div>
+          `;
+        }).join('');
+
+        // KPI 1: Avg Price
+        els.kpiAvgPrice.textContent = `$${fmtPrice(m.avgPrice)}`;
+        els.kpiTotalCost.textContent = `總投入 ${fmtCurrency(m.totalCost)}`;
+
+        // KPI 2: Market Value
+        els.kpiMarketValue.textContent = fmtCurrency(m.marketValue);
+        els.kpiLotsText.textContent = `約當 ${m.lots.toFixed(2)} 張`;
+
+        // KPI 3: Unrealized PnL (Taiwan Stock Convention: Red=Profit, Green=Loss, Gray=Flat)
+        const roundedPnl = Math.round(m.pnl);
+        els.kpiPnlAmount.textContent = fmtSignedCurrency(roundedPnl);
+        const roiSign = m.roi > 0 ? '+' : '';
+        els.kpiPnlRoi.textContent = `報酬率 ${roiSign}${m.roi.toFixed(2)}%`;
+
+        if (roundedPnl > 0) {
+          els.kpiPnlIcon.textContent = '📈';
+          els.kpiPnlAmount.className = 'text-xl sm:text-2xl font-extrabold text-rose-600 tabular-nums';
+          els.kpiPnlRoi.className = 'text-xs font-bold text-rose-500 mt-1 tabular-nums';
+          els.kpiPnlCard.className = 'bg-rose-50/40 rounded-3xl border border-rose-200/70 shadow-card p-4 sm:p-5 flex flex-col justify-between transition-colors';
+        } else if (roundedPnl < 0) {
+          els.kpiPnlIcon.textContent = '📉';
+          els.kpiPnlAmount.className = 'text-xl sm:text-2xl font-extrabold text-emerald-600 tabular-nums';
+          els.kpiPnlRoi.className = 'text-xs font-bold text-emerald-500 mt-1 tabular-nums';
+          els.kpiPnlCard.className = 'bg-emerald-50/40 rounded-3xl border border-emerald-200/70 shadow-card p-4 sm:p-5 flex flex-col justify-between transition-colors';
+        } else {
+          els.kpiPnlIcon.textContent = '✨';
+          els.kpiPnlAmount.className = 'text-xl sm:text-2xl font-extrabold text-slate-600 tabular-nums';
+          els.kpiPnlRoi.className = 'text-xs font-semibold text-slate-400 mt-1 tabular-nums';
+          els.kpiPnlCard.className = 'bg-white rounded-3xl border border-warmborder shadow-card p-4 sm:p-5 flex flex-col justify-between transition-colors';
+        }
+
+        // KPI 4: Calendar Records
+        els.kpiRecordCount.textContent = `${fmtInt(m.recordCount)} 次`;
+        els.kpiRecordShares.textContent = `日曆累積 +${fmtInt(m.calShares)} 股`;
+      }
+
+      function renderCalendar() {
+        els.calendarMonthTitle.textContent = `${viewYear} 年 ${viewMonth + 1} 月`;
+
+        const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const todayKey = getTodayKey();
+
+        let html = '';
+
+        // Leading blanks
+        for (let i = 0; i < firstDayOfWeek; i++) {
+          html += `<div class="h-20 sm:h-24 rounded-2xl bg-warmgray/40 border border-transparent"></div>`;
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateKey = fmtDateKey(viewYear, viewMonth, day);
+          const rec = state.records[dateKey];
+          const isToday = dateKey === todayKey;
+          const isTarget = dateKey === state.targetDate;
+          const isJustStamped = dateKey === justStampedDateKey;
+
+          let cellClasses = 'group relative h-20 sm:h-24 rounded-2xl p-1.5 sm:p-2 flex flex-col justify-between text-left transition-all cursor-pointer select-none border ';
+
+          if (rec) {
+            cellClasses += 'bg-gradient-to-br from-amber-100/90 via-orange-50 to-orange-100/90 border-amber-300/90 hover:shadow-md hover:-translate-y-0.5 ';
+          } else {
+            cellClasses += 'bg-cream hover:bg-amber-50/60 border-warmborder hover:border-amber-200 ';
+          }
+
+          if (isToday) {
+            cellClasses += 'ring-2 ring-amber-400 ring-offset-1 ';
+          }
+
+          const dayNumHtml = isToday
+            ? `<span class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-extrabold flex items-center justify-center tabular-nums">${day}</span>`
+            : `<span class="text-xs font-bold ${rec ? 'text-amber-900' : 'text-stone-600'} tabular-nums pl-0.5">${day}</span>`;
+
+          let topRightIcons = '';
+          if (isTarget) {
+            topRightIcons += `<span class="text-sm sm:text-base" title="目標日">👑</span>`;
+          }
+          if (rec) {
+            topRightIcons += `<span class="text-sm sm:text-base inline-block ${isJustStamped ? 'animate-stamp' : ''}" title="已結算入袋">🪙</span>`;
+          }
+
+          let bottomHtml = '';
+          if (rec) {
+            bottomHtml = `
+              <div class="leading-tight overflow-hidden">
+                <div class="text-[11px] sm:text-xs font-extrabold text-orange-700 truncate tabular-nums">+${fmtInt(rec.shares)}股</div>
+                <div class="text-[10px] font-semibold text-amber-800/75 truncate tabular-nums">@${fmtPrice(rec.price)}</div>
+              </div>
+            `;
+          } else {
+            bottomHtml = `
+              <div class="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] sm:text-[11px] font-bold text-amber-600 text-center pb-0.5">
+                + 記錄
+              </div>
+            `;
+          }
+
+          html += `
+            <button type="button" data-date-key="${dateKey}" class="${cellClasses}">
+              <div class="flex items-start justify-between w-full">
+                ${dayNumHtml}
+                <div class="flex items-center gap-0.5">${topRightIcons}</div>
+              </div>
+              ${bottomHtml}
+            </button>
+          `;
+        }
+
+        els.calendarGrid.innerHTML = html;
+
+        // Clear one-time stamp animation trigger after rendering
+        if (justStampedDateKey) {
+          setTimeout(() => {
+            justStampedDateKey = null;
+          }, 700);
+        }
+      }
+
+      function renderSidebarLog() {
+        const baseCost = (Number(state.baseShares) || 0) * (Number(state.baseAvgPrice) || 0);
+        els.baseCardShares.textContent = `${fmtInt(state.baseShares)} 股`;
+        els.baseCardPrice.textContent = `均價 $${fmtPrice(state.baseAvgPrice)}`;
+        els.baseCardCost.textContent = `初始投入 ${fmtCurrency(baseCost)}`;
+
+        const entries = Object.entries(state.records || {})
+          .filter(([, rec]) => rec && Number(rec.shares) > 0)
+          .sort((a, b) => b[0].localeCompare(a[0])); // Reverse chronological
+
+        els.logCountBadge.textContent = `${entries.length} 筆`;
+
+        if (entries.length === 0) {
+          els.recordsLogList.innerHTML = `
+            <div class="text-center py-10 px-4 rounded-2xl border border-dashed border-warmborder bg-cream/60">
+              <div class="text-3xl mb-2">🌱</div>
+              <div class="text-sm font-bold text-stone-600">還沒有日曆加碼紀錄</div>
+              <div class="text-xs text-stone-400 mt-1">點擊左側月曆任一日期，享受第一次微小結算感！</div>
+            </div>
+          `;
+          return;
+        }
+
+        els.recordsLogList.innerHTML = entries.map(([dateKey, rec]) => {
+          const amount = Number(rec.shares) * Number(rec.price);
+          const noteHtml = rec.note
+            ? `<div class="text-xs text-stone-500 mt-1.5 bg-white/80 rounded-lg px-2.5 py-1 border border-warmborder/80">💬 ${escapeHtml(rec.note)}</div>`
+            : '';
+          return `
+            <button
+              type="button"
+              data-log-date="${dateKey}"
+              class="w-full text-left rounded-2xl p-3.5 bg-cream hover:bg-amber-50/80 border border-warmborder hover:border-amber-200 transition cursor-pointer group"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-stone-500 tabular-nums">${dateKey}</span>
+                <span class="text-xs font-extrabold text-orange-600 bg-orange-100/80 px-2 py-0.5 rounded-lg tabular-nums">+${fmtInt(rec.shares)} 股</span>
+              </div>
+              <div class="flex items-baseline justify-between mt-1.5">
+                <span class="text-sm font-extrabold text-stone-800 tabular-nums">${fmtCurrency(amount)}</span>
+                <span class="text-xs font-semibold text-stone-400 tabular-nums">@$${fmtPrice(rec.price)}</span>
+              </div>
+              ${noteHtml}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderDashboard();
+        renderCalendar();
+        renderSidebarLog();
+      }
+
+      // ==========================================
+      // Module E: Record Modal Logic
+      // ==========================================
+      function openRecordModal(dateKey) {
+        activeDateKey = dateKey;
+        const existing = state.records[dateKey];
+
+        els.recordModalDateTitle.textContent = dateKey;
+        els.recordErrorMsg.classList.add('hidden');
+        els.deleteConfirmBox.classList.add('hidden');
+
+        if (existing) {
+          els.recSharesInput.value = existing.shares;
+          els.recPriceInput.value = existing.price;
+          els.recNoteInput.value = existing.note || '';
+          els.deleteRecordBtn.classList.remove('hidden');
+        } else {
+          els.recSharesInput.value = '';
+          els.recPriceInput.value = state.currentPrice || 34.59;
+          els.recNoteInput.value = '';
+          els.deleteRecordBtn.classList.add('hidden');
+        }
+
+        updateRecordPreview();
+        els.recordModal.classList.remove('hidden');
+        els.recordModal.classList.add('flex');
+        setTimeout(() => els.recSharesInput.focus(), 50);
+      }
+
+      function closeRecordModal() {
+        els.recordModal.classList.add('hidden');
+        els.recordModal.classList.remove('flex');
+        activeDateKey = null;
+      }
+
+      function updateRecordPreview() {
+        const shares = Math.max(0, Number(els.recSharesInput.value) || 0);
+        const price = Math.max(0, Number(els.recPriceInput.value) || 0);
+        const amount = shares * price;
+
+        // Simulate records with current input for activeDateKey
+        const simRecords = { ...state.records };
+        if (shares > 0 && price > 0 && activeDateKey) {
+          simRecords[activeDateKey] = { shares, price, note: '' };
+        } else if (activeDateKey) {
+          delete simRecords[activeDateKey];
+        }
+
+        const sim = computeMetrics(simRecords);
+        els.previewAmount.textContent = fmtCurrency(amount);
+        els.previewTotalShares.textContent = `${fmtInt(sim.totalShares)} 股 (${sim.progress.toFixed(2)}%)`;
+        els.previewNewAvg.textContent = `$${fmtPrice(sim.avgPrice)}`;
+      }
+
+      // ==========================================
+      // Module F: Settings Modal Logic
+      // ==========================================
+      function openSettingsModal() {
+        els.setSymbol.value = state.symbol;
+        els.setSymbolName.value = state.symbolName;
+        els.setBaseShares.value = state.baseShares;
+        els.setBaseAvgPrice.value = state.baseAvgPrice;
+        els.setTargetShares.value = state.targetShares;
+        els.setTargetDate.value = state.targetDate;
+        els.setGasUrl.value = state.gasUrl || '';
+        els.cloudSyncMessage.classList.add('hidden');
+        els.resetConfirmBox.classList.add('hidden');
+
+        els.settingsModal.classList.remove('hidden');
+        els.settingsModal.classList.add('flex');
+      }
+
+      function closeSettingsModal() {
+        els.settingsModal.classList.add('hidden');
+        els.settingsModal.classList.remove('flex');
+      }
+
+      // ==========================================
+      // Gamification: Sound (Tone.js), Confetti Canvas, Toast
+      // ==========================================
+      async function playSettlementSound(isGoalReached) {
+        if (!state.soundEnabled || typeof Tone === 'undefined') return;
+        try {
+          await Tone.start();
+          const synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.008, decay: 0.18, sustain: 0.05, release: 0.45 },
+          }).toDestination();
+          synth.volume.value = -6;
+
+          const now = Tone.now();
+          if (isGoalReached) {
+            // Goal Reached Arpeggio: C5 -> E5 -> G5 -> C6 -> E6 -> G6
+            const notes = ['C5', 'E5', 'G5', 'C6', 'E6', 'G6'];
+            notes.forEach((note, idx) => {
+              synth.triggerAttackRelease(note, '8n', now + idx * 0.09);
+            });
+          } else {
+            // Normal Coin Chime: B5 -> E6
+            synth.triggerAttackRelease('B5', '16n', now);
+            synth.triggerAttackRelease('E6', '8n', now + 0.085);
+          }
+        } catch (err) {
+          console.warn('Audio playback skipped:', err);
+        }
+      }
+
+      // Confetti & Cute Emojis Canvas Engine
+      let confettiParticles = [];
+      let confettiAnimId = null;
+      const EMOJIS = ['🪙', '✨', '⭐', '💖', '🎉', '🚀', '🌸'];
+      const COLORS = ['#F59E0B', '#F97316', '#FB7185', '#FBBF24', '#34D399', '#60A5FA', '#F472B6'];
+
+      function resizeCanvas() {
+        els.confettiCanvas.width = window.innerWidth;
+        els.confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function launchConfetti(isGoalReached = false) {
+        const count = isGoalReached ? 160 : 75;
+        const originX = window.innerWidth / 2;
+        const originY = window.innerHeight * 0.52;
+
+        for (let i = 0; i < count; i++) {
+          const isEmoji = Math.random() < 0.34;
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * (isGoalReached ? 1.7 : 1.35);
+          const speed = (isGoalReached ? 10 : 8) + Math.random() * (isGoalReached ? 14 : 10);
+          confettiParticles.push({
+            x: originX + (Math.random() - 0.5) * 60,
+            y: originY + (Math.random() - 0.5) * 30,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - (Math.random() * 3),
+            gravity: 0.28 + Math.random() * 0.12,
+            drag: 0.985,
+            rotation: Math.random() * Math.PI * 2,
+            rotationSpeed: (Math.random() - 0.5) * 0.2,
+            size: isEmoji ? (18 + Math.random() * 10) : (6 + Math.random() * 6),
+            color: COLORS[Math.floor(Math.random() * COLORS.length)],
+            emoji: isEmoji ? EMOJIS[Math.floor(Math.random() * EMOJIS.length)] : null,
+            alpha: 1,
+            decay: 0.008 + Math.random() * 0.008,
+          });
+        }
+
+        if (!confettiAnimId) {
+          animateConfetti();
+        }
+      }
+
+      function animateConfetti() {
+        const ctx = els.confettiCanvas.getContext('2d');
+        ctx.clearRect(0, 0, els.confettiCanvas.width, els.confettiCanvas.height);
+
+        confettiParticles = confettiParticles.filter((p) => p.alpha > 0.02 && p.y < els.confettiCanvas.height + 60);
+
+        for (const p of confettiParticles) {
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotation += p.rotationSpeed;
+          p.alpha -= p.decay;
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+
+          if (p.emoji) {
+            ctx.font = `${p.size}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(p.emoji, 0, 0);
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          }
+          ctx.restore();
+        }
+
+        if (confettiParticles.length > 0) {
+          confettiAnimId = requestAnimationFrame(animateConfetti);
+        } else {
+          ctx.clearRect(0, 0, els.confettiCanvas.width, els.confettiCanvas.height);
+          confettiAnimId = null;
+        }
+      }
+
+      function showToast(icon, title, sub) {
+        els.toastIcon.textContent = icon;
+        els.toastTitle.textContent = title;
+        els.toastSub.textContent = sub;
+        els.toastBanner.classList.remove('hidden', 'toast-enter');
+        void els.toastBanner.offsetWidth; // trigger reflow
+        els.toastBanner.classList.add('toast-enter');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toastBanner.classList.add('hidden');
+        }, 3400);
+      }
+
+      // ==========================================
+      // Event Listeners
+      // ==========================================
+
+      // Current Price live update
+      els.currentPriceInput.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val >= 0) {
+          state.currentPrice = val;
+          saveLocalState();
+          renderDashboard();
+
+          // Debounced sync to Google Sheets
+          if (state.gasUrl) {
+            clearTimeout(priceSyncTimer);
+            priceSyncTimer = setTimeout(() => {
+              cloudPost({ action: 'saveSettings', data: state }).catch(() => {});
+            }, 1200);
+          }
+        }
+      });
+
+      // Sound toggle
+      els.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveLocalState();
+        renderHeader();
+        if (state.soundEnabled) {
+          playSettlementSound(false);
+        }
+      });
+
+      // Sync status button
+      els.syncStatusBtn.addEventListener('click', () => {
+        if (state.gasUrl) {
+          cloudPull(true).then(() => {
+            showToast('☁️', 'Google Sheet 同步完成', '已與雲端試算表保持最新狀態');
+          });
+        } else {
+          openSettingsModal();
+          els.gasGuideBox.classList.remove('hidden');
+        }
+      });
+
+      // Calendar navigation
+      els.prevMonthBtn.addEventListener('click', () => {
+        viewMonth -= 1;
+        if (viewMonth < 0) {
+          viewMonth = 11;
+          viewYear -= 1;
+        }
+        renderCalendar();
+      });
+
+      els.nextMonthBtn.addEventListener('click', () => {
+        viewMonth += 1;
+        if (viewMonth > 11) {
+          viewMonth = 0;
+          viewYear += 1;
+        }
+        renderCalendar();
+      });
+
+      els.goTodayBtn.addEventListener('click', () => {
+        viewYear = today.getFullYear();
+        viewMonth = today.getMonth();
+        renderCalendar();
+      });
+
+      // Calendar cell click
+      els.calendarGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-date-key]');
+        if (!btn) return;
+        openRecordModal(btn.dataset.dateKey);
+      });
+
+      // Sidebar log click
+      els.recordsLogList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-log-date]');
+        if (!btn) return;
+        const dateKey = btn.dataset.logDate;
+        const [y, m] = dateKey.split('-').map(Number);
+        viewYear = y;
+        viewMonth = m - 1;
+        renderCalendar();
+        openRecordModal(dateKey);
+      });
+
+      // Record modal controls
+      els.closeRecordModalBtn.addEventListener('click', closeRecordModal);
+      els.recordModal.addEventListener('click', (e) => {
+        if (e.target === els.recordModal) closeRecordModal();
+      });
+
+      els.recSharesInput.addEventListener('input', updateRecordPreview);
+      els.recPriceInput.addEventListener('input', updateRecordPreview);
+
+      document.querySelectorAll('.quick-share-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const add = Number(btn.dataset.addShares) || 0;
+          const cur = Number(els.recSharesInput.value) || 0;
+          els.recSharesInput.value = cur + add;
+          updateRecordPreview();
+        });
+      });
+
+      // Save Record (Micro-Settlement!)
+      els.recordForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const shares = Number(els.recSharesInput.value);
+        const price = Number(els.recPriceInput.value);
+        const note = els.recNoteInput.value.trim();
+
+        if (!shares || shares <= 0 || !price || price <= 0) {
+          els.recordErrorMsg.textContent = '請輸入大於 0 的買入股數與成交均價。';
+          els.recordErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        const beforeMetrics = computeMetrics();
+        const dateKey = activeDateKey;
+        const recordPayload = { shares, price, note };
+
+        state.records[dateKey] = recordPayload;
+        saveLocalState();
+
+        const afterMetrics = computeMetrics();
+        const crossedGoal = beforeMetrics.totalShares < afterMetrics.sTarget && afterMetrics.totalShares >= afterMetrics.sTarget;
+
+        justStampedDateKey = dateKey;
+        closeRecordModal();
+        renderAll();
+
+        // Trigger Micro-Settlement Feedback!
+        playSettlementSound(crossedGoal);
+        launchConfetti(crossedGoal);
+
+        if (crossedGoal) {
+          showToast(
+            '👑',
+            `達標達成！本次入袋 +${fmtInt(shares)} 股`,
+            `總持有突破 ${fmtInt(afterMetrics.totalShares)} 股 · 最新均價 $${fmtPrice(afterMetrics.avgPrice)}`
+          );
+        } else {
+          showToast(
+            '🪙',
+            `結算入袋！+${fmtInt(shares)} 股`,
+            `累積 ${fmtInt(afterMetrics.totalShares)} 股 (${afterMetrics.progress.toFixed(2)}%) · 新均價 $${fmtPrice(afterMetrics.avgPrice)}`
+          );
+        }
+
+        // Sync to Google Sheets in background
+        if (state.gasUrl) {
+          cloudPost({ action: 'saveRecord', date: dateKey, record: recordPayload }).catch(() => {});
+        }
+      });
+
+      // Delete Record (Two-step inline confirm)
+      els.deleteRecordBtn.addEventListener('click', () => {
+        els.deleteConfirmBox.classList.remove('hidden');
+      });
+      els.cancelDeleteRecBtn.addEventListener('click', () => {
+        els.deleteConfirmBox.classList.add('hidden');
+      });
+      els.confirmDeleteRecBtn.addEventListener('click', () => {
+        if (!activeDateKey) return;
+        const deletedDate = activeDateKey;
+        delete state.records[deletedDate];
+        saveLocalState();
+        closeRecordModal();
+        renderAll();
+        showToast('🗑️', '已刪除該日結算紀錄', `${deletedDate} 紀錄已移除`);
+
+        if (state.gasUrl) {
+          cloudPost({ action: 'deleteRecord', date: deletedDate }).catch(() => {});
+        }
+      });
+
+      // Settings Modal controls
+      els.openSettingsBtn.addEventListener('click', openSettingsModal);
+      els.quickEditBaseBtn.addEventListener('click', openSettingsModal);
+      els.closeSettingsModalBtn.addEventListener('click', closeSettingsModal);
+      els.settingsModal.addEventListener('click', (e) => {
+        if (e.target === els.settingsModal) closeSettingsModal();
+      });
+
+      els.gasGuideToggle.addEventListener('click', (e) => {
+        e.preventDefault();
+        els.gasGuideBox.classList.toggle('hidden');
+      });
+
+      els.settingsForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.symbol = els.setSymbol.value.trim() || '00631L';
+        state.symbolName = els.setSymbolName.value.trim() || '元大台灣50正2';
+        state.baseShares = Math.max(0, Number(els.setBaseShares.value) || 0);
+        state.baseAvgPrice = Math.max(0, Number(els.setBaseAvgPrice.value) || 0);
+        state.targetShares = Math.max(1, Number(els.setTargetShares.value) || 55000);
+        state.targetDate = els.setTargetDate.value || '2028-01-01';
+        state.gasUrl = els.setGasUrl.value.trim();
+
+        saveLocalState();
+        closeSettingsModal();
+        renderAll();
+        showToast('⚙️', '設定已儲存', `${state.symbol} 目標 ${fmtInt(state.targetShares)} 股`);
+
+        if (state.gasUrl) {
+          cloudPost({ action: 'saveSettings', data: state }).catch(() => {});
+        }
+      });
+
+      // Manual Cloud Pull / Push
+      els.pullCloudBtn.addEventListener('click', async () => {
+        const url = els.setGasUrl.value.trim();
+        if (!url) {
+          showCloudMsg('請先貼上 Google Apps Script 網頁應用程式網址。', true);
+          return;
+        }
+        state.gasUrl = url;
+        saveLocalState();
+        await cloudPull(false);
+      });
+
+      els.pushCloudBtn.addEventListener('click', async () => {
+        const url = els.setGasUrl.value.trim();
+        if (!url) {
+          showCloudMsg('請先貼上 Google Apps Script 網頁應用程式網址。', true);
+          return;
+        }
+        state.gasUrl = url;
+        saveLocalState();
+        try {
+          await cloudPost({ action: 'syncAll', data: state });
+          showCloudMsg('✅ 已將目前設定與所有日曆紀錄完整推送至 Google Sheet！');
+        } catch {
+          showCloudMsg('❌ 推送失敗，請檢查網址是否正確且權限為「所有人」。', true);
+        }
+      });
+
+      // Two-step Reset
+      els.triggerResetBtn.addEventListener('click', () => {
+        els.resetConfirmBox.classList.remove('hidden');
+      });
+      els.cancelResetBtn.addEventListener('click', () => {
+        els.resetConfirmBox.classList.add('hidden');
+      });
+      els.confirmResetBtn.addEventListener('click', () => {
+        const keepGasUrl = state.gasUrl;
+        state = structuredClone(DEFAULT_STATE);
+        state.gasUrl = keepGasUrl;
+        saveLocalState();
+        closeSettingsModal();
+        renderAll();
+        showToast('🔄', '已恢復預設值', '所有本機日曆紀錄已清空');
+      });
+
+      // Keyboard Escape to close modals
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeRecordModal();
+          closeSettingsModal();
+        }
+      });
+
+      // ==========================================
+      // Initialize App
+      // ==========================================
+      renderAll();
+      if (state.gasUrl) {
+        cloudPull(true);
+      }
+    })();
+  </script>
+</body>
+</html>
